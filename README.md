@@ -1,55 +1,55 @@
 # SVG Editor CLI
 
-A TypeScript-based, object-oriented **SVG Command-Line Editor** evolving from a standalone REPL editor (Phase 1, tag `final`) into a **microkernel & plugin-based architecture** (Phase 2, target tag `p2`).
+基于 TypeScript 与面向对象设计的 **SVG 命令行编辑器**，从基础交互式 REPL 编辑器（Phase 1，tag `final`）演进为 **微内核 + 插件化架构**（Phase 2，交付 tag `p2`）。
 
 ---
 
-## Features
+## 核心特性
 
-- **Interactive SVG REPL (`svg>`)**: Create, edit, group, transform, inspect, and persist SVG documents directly from the command line.
-- **Built-in Shapes & Composite Model**: Supports `rect`, `circle`, `ellipse`, `line`, `text`, and nested `<g>` containers with unified operations (`move`, `scale`, `set`, `delete`, `group`, `ungroup`, `addto`, `front`, `back`).
-- **Command History & Persistence**: Full `undo` / `redo` stack for edit operations, plus SVG XML `read` / `save` round-trip support.
-- **Microkernel Plugin Architecture (Phase 2)**:
-  - **4 Extension Points** defined in `packages/core`: `ShapeProvider`, `Command`, `TreeDecorator`, and `AttributeHandler`.
-  - **Dual Plugin Assembly**: Supports both programmatic composition-root registration and declarative configuration via `plugins.config.json` with `package.json` `contributes` manifest validation and transactional rollback on failure.
-  - **Strict Dependency Isolation**: Core and domain layers never depend on concrete plugins or host loaders (enforced automatically in CI).
+- **交互式 SVG 命令行（`svg>`）**：支持在终端直接创建、编辑、分组、变换、查看与持久化 SVG 文档。
+- **内置图形与组合模型**：支持 `rect`、`circle`、`ellipse`、`line`、`text` 与嵌套 `<g>` 容器，提供统一操作（`move`、`scale`、`set`、`delete`、`group`、`ungroup`、`addto`、`front`、`back`）。
+- **撤销重做与文件持久化**：完整的编辑命令 `undo` / `redo` 历史栈，以及标准 SVG XML 的 `read` / `save` 往返读写。
+- **微内核插件架构（Phase 2）**：
+  - **四个核心扩展点**（定义于 `packages/core`）：`ShapeProvider`（图形类型）、`Command`（命令扩展）、`TreeDecorator`（树行尾标签）与 `AttributeHandler`（属性领域语义与事务）。
+  - **双装配机制**：同时支持组合根代码装配（方式 A）与基于 `plugins.config.json` 的配置动态装配（方式 B），内置 `package.json` `contributes` 清单校验及失败暂存回滚。
+  - **严格的依赖隔离**：内核与领域层不依赖任何具体插件或加载器实现，由 CI 自动化校验。
 
 ---
 
-## Project Structure
+## 项目结构
 
 ```text
 .
-├── src/                        # Core SVG CLI domain, application commands, REPL & XML I/O
+├── src/                        # SVG CLI 核心领域模型、内置命令、REPL 与 XML 读写
 ├── packages/
-│   ├── core/                   # Microkernel public abstractions & 4 extension point interfaces
-│   ├── host/                   # Unified PluginRegistry, composition root & dynamic config loader
-│   └── plugins/                # Independently testable plugin packages
-├── tests/                      # Unit, integration & CLI replay test suites
-├── scripts/                    # Dependency isolation & automation scripts
-├── doc/                        # Architecture docs, ADRs, contributing guide & Phase 1 archive
-├── docs/metrics/               # Git-generated metrics comparing final vs p2
-├── plugins.config.json         # Declarative plugin configuration (Assembly Mode B)
-└── .github/workflows/ci.yml    # GitHub Actions CI (build, isolation check, tests)
+│   ├── core/                   # 微内核公开抽象与四个扩展点接口
+│   ├── host/                   # 统一插件注册表、方式 A 组合根与方式 B 动态加载器
+│   └── plugins/                # 独立可测试的插件包目录
+├── tests/                      # 单元测试、集成测试与 CLI 会话回放测试
+├── scripts/                    # 依赖隔离检查与自动化脚本
+├── doc/                        # 架构文档、ADR、贡献指南与 Phase 1 归档记录
+├── docs/metrics/               # 从 Git 历史自动生成的 final → p2 代码度量对比
+├── plugins.config.json         # 声明式插件配置文件（方式 B）
+└── .github/workflows/ci.yml    # GitHub Actions CI（编译、隔离检查与全量测试）
 ```
 
 ---
 
-## Getting Started
+## 快速开始
 
-### Prerequisites
+### 环境要求
 
 - **Node.js** `>= 18.17`
 - **npm**
 
-### Install & Run
+### 安装与运行
 
 ```bash
 npm ci
 npm run cli
 ```
 
-Try a minimal interactive session at the `svg>` prompt:
+在 `svg>` 提示符下尝试一个最小编辑会话：
 
 ```text
 init 800 600
@@ -60,19 +60,19 @@ move r1 30 10
 save demo.svg
 ```
 
-### Build & Test
+### 构建与测试
 
 ```bash
-npm run build             # TypeScript compilation (outputs to dist/)
-npm test                  # Run full test suite (Node built-in test runner)
-npm run check:isolation   # Verify core/domain/plugin/loader dependency boundaries
+npm run build             # TypeScript 编译（输出至 dist/）
+npm test                  # 运行全量测试套件（Node 内置测试运行器）
+npm run check:isolation   # 校验内核、领域层、插件与加载器的依赖隔离
 ```
 
 ---
 
-## Plugin Configuration
+## 插件配置示例
 
-Plugins can be loaded declaratively via `plugins.config.json` without modifying host source code:
+通过仓库根目录的 `plugins.config.json` 即可声明式加载插件，无需修改宿主源码：
 
 ```json
 {
@@ -85,13 +85,13 @@ Plugins can be loaded declaratively via `plugins.config.json` without modifying 
 }
 ```
 
-Each plugin package declares its exported extension names in `package.json` under `contributes` (`shapes`, `commands`, `decorators`, `attributes`). On startup, the host loader verifies that declared items match actual registrations and rolls back any faulty plugin without crashing the CLI.
+每个插件包在自身的 `package.json` 中通过 `contributes`（`shapes`、`commands`、`decorators`、`attributes`）声明提供的扩展项。启动时，加载器会自动核对声明与实际注册是否一致，并在加载或激活异常时回滚该插件的暂存注册，保障主程序稳定运行。
 
 ---
 
-## Documentation
+## 文档导航
 
-- [Architecture & Design Documentation](doc/README.md) — Phase 1 architecture & design record
-- [Phase 2 Architecture & Discussion Report](doc/PHASE2_REPORT.md) — Extension points, ADRs, design patterns & AI collaboration notes
-- [Phase 1 Walkthrough Archive](doc/PHASE1_WALKTHROUGH.md) — Step-by-step Phase 1 CLI replay guide
-- [Contributing & Plugin Development Guide](doc/CONTRIBUTING.md) — Plugin interfaces, directory conventions & PR workflow
+- [架构与设计文档](doc/README.md) — Phase 1 架构方案与过程记录
+- [Phase 2 架构分析与讨论课报告](doc/PHASE2_REPORT.md) — 扩展点清单、ADR、设计模式分析与 AI 协作经验
+- [Phase 1 演练记录归档](doc/PHASE1_WALKTHROUGH.md) — Phase 1 分步 CLI 体验与回放说明
+- [贡献与插件开发指南](doc/CONTRIBUTING.md) — 目录分工、扩展点接口规范与 PR 协作流程
