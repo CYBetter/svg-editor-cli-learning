@@ -1,0 +1,8 @@
+{
+  "plugins": [
+    {
+      "module": "./packages/plugins/plugin-commands-stub",
+      "enabled": true
+    }
+  ]
+}
