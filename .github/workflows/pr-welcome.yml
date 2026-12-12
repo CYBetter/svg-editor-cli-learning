@@ -1,0 +1,36 @@
+name: PR Auto Guide
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post PR checklist comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const author = context.payload.pull_request.user.login;
+            const body = [
+              `👋 你好 @${author}，感谢提交 PR！`,
+              '',
+              '在等待合并前，请确认以下事项：',
+              '1. **等待 CI 变绿**：仓库已自动触发 `build-and-test`（TypeScript 编译 + 依赖隔离检查 + 全量测试）。若 CI 失败，请先查看日志并修复。',
+              '2. **检查改动边界**：请确认 `Files changed` 仅包含你负责的插件/测试目录，未顺手改动 `src/`、`packages/core/`、`packages/host/` 或其他队友的目录。',
+              '3. **协作者邀请**：如果你是首次通过 Fork 提交 PR，本次 PR 通过 CI 并合入后，仓库管理员会 Invite 你加入主仓库，之后可直接在主仓库拉短功能分支提 PR。',
+              '4. **文档与 AI 协作记录**：请记得把对应的设计说明、ADR 或 AI 审查修正案例同步补充到 `doc/PHASE2_REPORT.md`（12/18 上午提交讨论课文档）。',
+              '',
+              '详细对接规范请参考 [doc/CONTRIBUTING.md](https://github.com/CYBetter/svg-editor-cli-learning/blob/main/doc/CONTRIBUTING.md)。'
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
