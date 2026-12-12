@@ -14,7 +14,7 @@
 | `packages/plugins/plugin-commands-stub/` | 命令插件同学 | `Command` 扩展点实现（`stats`、`dir` 及文件系统适配器） |
 | `packages/plugins/plugin-shapes-stub/` | 图形插件同学 | `ShapeProvider` 扩展点实现（6 种基础图形迁移 + `box` 复合图形） |
 | `packages/plugins/plugin-attr-tree-stub/` | 属性与树标签同学 | `AttributeHandler`（事务/回滚）与 `TreeDecorator`（`modified-star`、`(box)`） |
-| `packages/vscode-ext/` | VSCode 插件同学 | 第一部分 VSCode 扩展（`.svg` 文件 `[]` 标记、原生 Outline 大纲与源码定位） |
+| `vscode-extension/` | VSCode 插件同学 | 第一部分 VSCode 扩展（与 `src/` 同级，后续由该同学直接合入） |
 | `docs/metrics/` | 质量度量 | 自动脚本生成 `final` → `p2` 行数与圈复杂度增量对比 |
 | `doc/CONTRIBUTING.md` | 全员必读 | **插件开发对接指南、导出规范与 PR 检查清单** |
 | `doc/PHASE2_REPORT.md` | 全员协作 | **12/18 讨论课提交文档与最终 `doc/README.md` 汇总草稿** |

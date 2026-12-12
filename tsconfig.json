@@ -15,5 +15,5 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "packages/**/*.ts", "tests/**/*.ts"],
-  "exclude": ["node_modules", "dist", "packages/vscode-ext"]
+  "exclude": ["node_modules", "dist", "vscode-extension"]
 }
