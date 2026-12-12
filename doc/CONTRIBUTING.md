@@ -1,6 +1,24 @@
-# Phase 2 插件开发与 PR 对接指南
+# Phase 2 团队协作、插件开发与 PR 对接指南
 
-本文档面向参与 CLI 插件开发和 VSCode 扩展开发的组员，约定接口对接方式、插件清单格式与 PR 提交规范。
+本文档面向参与本项目 Phase 2 开发的小组成员，约定目录分工、Fork + PR 协作流程、接口对接方式与合入检查清单。
+
+---
+
+## 0. 目录职责与协作流程
+
+| 目录 | 归属角色 | 职责说明 |
+|---|---|---|
+| `src/`、`packages/core/`、`packages/host/` | 框架负责人（@船长） | 内核解耦、4 个扩展点接口、统一注册表、双装配加载器与 CI |
+| `packages/plugins/plugin-commands-stub/` | 命令插件同学 | `Command` 扩展点实现（`stats`、`dir` 及文件系统适配器） |
+| `packages/plugins/plugin-shapes-stub/` | 图形插件同学 | `ShapeProvider` 扩展点实现（6 种基础图形迁移 + `box` 复合图形） |
+| `packages/plugins/plugin-attr-tree-stub/` | 属性与树标签同学 | `AttributeHandler`（事务/回滚）与 `TreeDecorator`（`modified-star`、`(box)`） |
+| `vscode-extension/` | VSCode 插件同学 | 第一部分 VSCode 扩展（与 `src/` 同级，已在 `tsconfig.json` 中排除） |
+| `doc/PHASE2_REPORT.md` | 全员协作 | 12/18 讨论课提交文档与最终 `doc/README.md` 汇总草稿 |
+
+**协作步骤**：
+1. 先 **Fork** 本仓库到个人账号，克隆到本地后运行 `npm ci`、`npm test`、`npm run check:isolation`；
+2. 从 `main` 拉取**短功能分支**（如 `feat/plugin-stats`、`feat/plugin-box`），仅在自己负责的目录与测试中开发；
+3. 提第一个 PR 到主仓库 `main`，通过 CI 审核合并后将受邀（Invite）加入主仓库，后续直接在主仓库拉短分支提 PR。
 
 ---
 
