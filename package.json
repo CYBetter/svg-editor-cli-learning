@@ -1,0 +1,33 @@
+{
+  "name": "svg-lens",
+  "displayName": "SVG Lens",
+  "description": "SVG file badges in Explorer and a navigable element tree in the native VS Code Outline.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "cyuanb",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cyuanb/svg-lens.git"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -p . --watch",
+    "typecheck": "tsc -p . --noEmit",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.96.0",
+    "typescript": "~5.9.3"
+  }
+}

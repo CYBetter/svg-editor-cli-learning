@@ -1,0 +1,10 @@
+node_modules/
+out/
+.vscode-test/
+.vscode-test-web/
+coverage/
+*.tsbuildinfo
+*.vsix
+npm-debug.log*
+.DS_Store
+Thumbs.db
