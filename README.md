@@ -1,3 +1,46 @@
+# SVG Editor（Phase 1 → Phase 2 插件化重构主仓库）
+
+> **重要说明**：本仓库同时承载 Phase 1 基线（tag: `final`）与 Phase 2 小组插件化重构（最终交付 tag: `p2`），以保证 `docs/metrics/` 能从同一份 Git 历史自动对比 `final` 与 `p2`。
+
+## Phase 2 小组协作入口（组员必读）
+
+### 1. 目录结构与职责边界
+
+| 目录 | 归属角色 | 职责说明 |
+|---|---|---|
+| `src/` | 框架负责人（@船长） | Phase 1 原有 CLI 代码，逐步解耦接入微内核注册表 |
+| `packages/core/` | 框架负责人（@船长） | **内核公开契约**：`SvgNode` / `SvgDocumentView`、4 个扩展点接口与 `PluginContext` |
+| `packages/host/` | 框架负责人（@船长） | **宿主与装配处**：`PluginRegistry`（暂存回滚）、方式 A 组合根与方式 B 动态加载器 |
+| `packages/plugins/plugin-commands-stub/` | 命令插件同学 | `Command` 扩展点实现（`stats`、`dir` 及文件系统适配器） |
+| `packages/plugins/plugin-shapes-stub/` | 图形插件同学 | `ShapeProvider` 扩展点实现（6 种基础图形迁移 + `box` 复合图形） |
+| `packages/plugins/plugin-attr-tree-stub/` | 属性与树标签同学 | `AttributeHandler`（事务/回滚）与 `TreeDecorator`（`modified-star`、`(box)`） |
+| `packages/vscode-ext/` | VSCode 插件同学 | 第一部分 VSCode 扩展（`.svg` 文件 `[]` 标记、原生 Outline 大纲与源码定位） |
+| `docs/metrics/` | 质量度量 | 自动脚本生成 `final` → `p2` 行数与圈复杂度增量对比 |
+| `doc/CONTRIBUTING.md` | 全员必读 | **插件开发对接指南、导出规范与 PR 检查清单** |
+| `doc/PHASE2_REPORT.md` | 全员协作 | **12/18 讨论课提交文档与最终 `doc/README.md` 汇总草稿** |
+
+### 2. 协作流程（Fork + 短功能分支 + PR）
+
+1. **Fork 本仓库**到个人 GitHub 账号并克隆到本地；
+2. 安装依赖并确认基线全绿：
+   ```powershell
+   npm ci
+   npm test
+   npm run check:isolation
+   ```
+3. 从 `main` 拉取**短功能分支**（如 `feat/plugin-stats`、`feat/plugin-box`），仅在自己负责的插件目录与对应测试文件中开发；
+4. 提交第一个 PR 到本仓库 `main`，通过 GitHub Actions CI 后由仓库管理员合并并 **Invite** 加入主仓库协作；
+5. **合并红线（CI 自动校验）**：
+   * `packages/core/` 与 `src/domain/` 严禁依赖 `packages/plugins/` 或 `packages/host/`；
+   * `packages/plugins/` 只能依赖 `packages/core/`，严禁依赖 `packages/host/` 或直接引入 `src/` 内部实现；
+   * 接入新插件的 PR 不得顺手修改内核或其他插件目录（保证第 6 节 `git diff` 隔离判据通过）。
+
+详细插件对接规范见 [doc/CONTRIBUTING.md](doc/CONTRIBUTING.md)，讨论课文档模板见 [doc/PHASE2_REPORT.md](doc/PHASE2_REPORT.md)。
+
+---
+
+## 以下为 Phase 1 历史记录（基线参考，tag: `final`）
+
 # SVG CLI：分步协作学习版
 
 这是一个独立的新仓库，用于重新开展真实的、适中粒度的 AI 辅助编程过程。

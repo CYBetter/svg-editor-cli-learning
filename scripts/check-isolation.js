@@ -15,17 +15,37 @@ function collectTsFiles(dir) {
   return results;
 }
 
-const roots = [
-  path.resolve(__dirname, '..', 'packages', 'core'),
-  path.resolve(__dirname, '..', 'src', 'domain'),
+const repoRoot = path.resolve(__dirname, '..');
+const coreFiles = [
+  ...collectTsFiles(path.join(repoRoot, 'packages', 'core')),
+  ...collectTsFiles(path.join(repoRoot, 'src', 'domain')),
 ];
-const files = roots.flatMap(collectTsFiles);
+const pluginFiles = collectTsFiles(path.join(repoRoot, 'packages', 'plugins'));
+const loaderFile = path.join(repoRoot, 'packages', 'host', 'loader.ts');
+
 const violations = [];
 
-for (const file of files) {
+for (const file of coreFiles) {
   const content = fs.readFileSync(file, 'utf-8');
   if (/from\s+['"][^'"]*(plugins|host)['"]/.test(content)) {
     violations.push(`Core/domain must not depend on plugins/host: ${file}`);
+  }
+}
+
+for (const file of pluginFiles) {
+  const content = fs.readFileSync(file, 'utf-8');
+  if (/from\s+['"][^'"]*\/host(\/|['"])/.test(content)) {
+    violations.push(`Plugin must not depend on host: ${file}`);
+  }
+  if (/from\s+['"][^'"]*\/src\//.test(content)) {
+    violations.push(`Plugin must not depend on internal src/ implementation directly: ${file}`);
+  }
+}
+
+if (fs.existsSync(loaderFile)) {
+  const loaderContent = fs.readFileSync(loaderFile, 'utf-8');
+  if (/from\s+['"][^'"]*plugins/.test(loaderContent) || /\bswitch\s*\(/.test(loaderContent)) {
+    violations.push(`Loader must not hardcode plugin imports or switch branches: ${loaderFile}`);
   }
 }
 
@@ -34,4 +54,6 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log(`Isolation check passed (${files.length} core/domain files scanned).`);
+console.log(
+  `Isolation check passed (${coreFiles.length} core/domain files, ${pluginFiles.length} plugin files, loader verified).`
+);

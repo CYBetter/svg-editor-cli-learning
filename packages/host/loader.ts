@@ -32,7 +32,21 @@ function formatManifestSummary(s: RegisteredSnapshot): string {
   return parts.join('; ') || 'none';
 }
 
-function readPackageManifest(resolvedEntry: string): PluginManifest | undefined {
+function readPackageManifest(requestPath: string, resolvedEntry: string): PluginManifest | undefined {
+  const candidates = [
+    path.join(requestPath, 'package.json'),
+    path.join(path.dirname(requestPath), 'package.json'),
+  ];
+  for (const pkgPath of candidates) {
+    if (fs.existsSync(pkgPath)) {
+      try {
+        return JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as PluginManifest;
+      } catch {
+        return undefined;
+      }
+    }
+  }
+
   let dir = path.dirname(resolvedEntry);
   for (let i = 0; i < 4; i++) {
     const pkgPath = path.join(dir, 'package.json');
@@ -106,13 +120,16 @@ export function loadPluginsFromConfig(
       continue;
     }
 
-    const plugin = (loadedModule as { default?: PluginModule }).default;
+    const plugin =
+      loadedModule && typeof loadedModule === 'object'
+        ? (loadedModule as { default?: PluginModule }).default
+        : undefined;
     if (!plugin || typeof plugin.activate !== 'function') {
       logError(`error: plugin has no default export: ${item.module}`);
       continue;
     }
 
-    const manifest = readPackageManifest(resolvedPath);
+    const manifest = readPackageManifest(request, resolvedPath);
     const pluginName = manifest?.name ?? item.module;
     const { ctx, getSnapshot, commit, rollback } = registry.createStagingContext(item.options ?? {});
 
