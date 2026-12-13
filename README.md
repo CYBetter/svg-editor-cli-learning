@@ -9,7 +9,7 @@ SVG Lens 是一款正在开发中的 VS Code 扩展，帮助你在项目中找�
 
 ## 从源码构建
 
-安装 Node.js 和 npm 后，在项目根目录运行以下命令。
+安装 Node.js 22 或更高版本和 npm 后，在项目根目录运行以下命令。
 
 ```sh
 npm ci
@@ -27,3 +27,9 @@ npm run compile
 3. 在新窗口中打开 `flow.svg`。若显示图形预览，可通过“重新打开编辑器方式”选择文本编辑器查看源码。
 
 示例中的两个矩形分别是第 3 行的 `rect#start` 和第 8 行的 `rect#end`。目录 `folder.svg` 和普通文件 `notes.txt` 用于对照文件类型。
+
+## 运行集成测试
+
+执行 `npm run test:integration`，在独立的 VS Code 扩展宿主中打开示例工作区，检查 SVG Lens 能否在启动后自动激活。测试无需手动打开 SVG 文件，结束后测试窗口会自动关闭。
+
+默认由测试工具下载并缓存 VS Code。若想使用本机已有的 VS Code，可先将环境变量 `VSCODE_EXECUTABLE_PATH` 设为可执行文件的绝对路径。在 Windows 上请指向 `Code.exe`。
