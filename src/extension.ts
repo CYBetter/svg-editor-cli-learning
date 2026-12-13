@@ -1,5 +1,8 @@
-import type { ExtensionContext } from 'vscode';
+import { type ExtensionContext, window } from 'vscode';
+import { SvgDecorationProvider } from './explorer/SvgDecorationProvider';
 
-export function activate(_context: ExtensionContext): void {
-  // Explorer and Outline providers will be registered here.
+export function activate(context: ExtensionContext): void {
+  context.subscriptions.push(
+    window.registerFileDecorationProvider(new SvgDecorationProvider())
+  );
 }

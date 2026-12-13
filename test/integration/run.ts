@@ -5,7 +5,7 @@ const root = resolve(__dirname, '../../..');
 
 runTests({
   extensionDevelopmentPath: root,
-  extensionTestsPath: require.resolve('./activation.test'),
+  extensionTestsPath: require.resolve('./suite'),
   vscodeExecutablePath: process.env.VSCODE_EXECUTABLE_PATH,
   launchArgs: [resolve(root, 'examples'), '--disable-extensions', '--skip-welcome']
 }).catch((error: unknown) => {
