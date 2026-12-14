@@ -1,0 +1,9 @@
+{
+  "name": "@svgframe/plugin-box-type-label",
+  "version": "0.1.0",
+  "private": true,
+  "main": "../../../../dist/packages/plugins/plugin-attr-tree-stub/box-type-label/index.js",
+  "contributes": {
+    "decorators": ["box-type-label"]
+  }
+}
