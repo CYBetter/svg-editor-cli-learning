@@ -107,6 +107,50 @@ package "Phase 2: 微内核 + 插件架构 (target: p2)" {
 - **装饰器模式**（`TreeDecorator` 多标签共存、状态封装在实例字段）
 - **组合模式与开闭原则（OCP）**（`box` 复合图形接入内核零改动）
 
+#### 2.3.1 命令模式：`stats` 与 `dir` 作为独立命令插件（负责：@嘘月）
+
+- 每个命令是一个类，实现内核公开接口 `packages/core/extension-points/command.ts` 的 `Command`：
+  `name` / `usage` / `description`（help 文案由插件自己提供）/ `mutatesDocument` / `execute(args, ctx)`。
+- 插件包通过 `PluginContext.registerCommand` 把命令实例交给统一注册表，内核与宿主都不认识 `stats`、`dir` 两个具体类；
+  启用或禁用由装配决定（`plugins.config.json` 增删一项即可），未加载时执行相应命令由宿主报告 `error: unknown command: <name>`。
+- 两个命令各是一个独立插件包，互不依赖、可单独启用禁用：
+  `packages/plugins/plugin-command-stats`（`contributes.commands: ["stats"]`）与
+  `packages/plugins/plugin-command-dir`（`contributes.commands: ["dir"]`），注册名与 `contributes` 声明一致（由 `packages/host/loader.ts` 校验）。
+- 两个命令的 `mutatesDocument` 都是 `false`：`stats` 只读遍历 `SvgDocumentView`，不进入 undo 栈；
+  `dir` 不读取也不改变文档、dirty 状态与 undo/redo 历史。
+- 插件只依赖 `packages/core`，不依赖 `packages/host/` 与 `src/` 内部实现（`npm run check:isolation` 校验）；
+  测试用 `CommandContext` 替身 `tests/support/RecordingCommandContext.ts`（以及 `FakeSvgNode` / `FakeSvgDocumentView` /
+  `FakeDirectoryReader`）驱动，每个插件可独立运行测试。
+- `stats` 统计规则：从画布根的子节点按当前顺序深度优先遍历；根 `<svg>` 不计入；`g` 与 `box` 只计入 containers，
+  `box` 内部叶子照常计数；叶子按 `SvgNode.tagName` 计数，类型顺序按首次出现顺序（`Map` 插入序）；
+  空文档输出 `(total 0, containers 0)`；输出形如 `rect: 3  text: 2  circle: 2  (total 7, containers 2)`。
+- `dir` 的输入来源是 `CommandContext.cwd`（CLI 进程当前工作目录），与当前 SVG 文档无关。
+
+#### 2.3.2 适配器模式：`dir` 的目录访问接口（负责：@嘘月）
+
+| 适配器模式角色 | 本实现 | 职责 |
+|---|---|---|
+| Target（目标接口） | `packages/plugins/plugin-command-dir/DirectoryReader.ts` 的 `DirectoryReader` | `read(path): readonly DirectoryEntry[]`，命令唯一依赖的目录访问抽象 |
+| Adaptee（被适配者） | Node `fs.readdirSync` / `fs.statSync` | 真实文件系统能力，接口与目标不兼容（返回 `Dirent`、失败抛 fs 错误） |
+| Adapter（适配器） | `packages/plugins/plugin-command-dir/NodeFileSystemDirectoryReader.ts` | 调用 fs、过滤 `.`/`..`，把 `Dirent` 适配为值对象 `DirectoryEntry(name, kind)` |
+| Client（使用者） | `packages/plugins/plugin-command-dir/DirCommand.ts` | 只依赖 `DirectoryReader`，不 `import fs`；读取 `ctx.cwd` 并格式化输出 |
+| 测试替身 | `tests/support/FakeDirectoryReader.ts` | 同一接口的内存实现，覆盖混合项、空目录、隐藏项、读取失败、稳定排序 |
+
+约定与取舍：
+
+- 排序：目录在前、文件在后；组内按名称升序，用 UTF-16 码位比较（`a < b`，不用 `localeCompare`），
+  使同一目录在任何机器、任一装配方式下输出逐字节一致。
+- 行格式：`[DIR]  name` / `[FILE]  name`（标记后两个空格）；包含 `.` 开头的隐藏项，不含 `.` 与 `..`。
+- 异常：空目录输出 `(empty directory)`；读取失败调用 `ctx.printError('cannot read directory: <path>')` 后正常返回，
+  不抛异常、不影响后续命令（`error: ` 前缀由宿主添加，该契约已在 PR 中与框架负责人确认）。
+- 不依赖文档：命令不读 `ctx.document`，未 `init`/`read` 时也可用。
+- 符号链接等特殊项：`dirent` 不是目录也不是普通文件时，用 `statSync` 跟随目标分类为 `[DIR]`/`[FILE]`，
+  `stat` 失败按 `[FILE]` 显示，不遍历目标目录。
+- 测试证据：`tests/plugin-command-dir.test.ts` 覆盖测试替身（混合项、空目录、隐藏项、读取失败、稳定排序、
+  无文档可用、参数校验）与真实文件系统适配器（固定临时目录、空目录、不存在目录、符号链接分类），
+  以及方式 A（代码装配）/ 方式 B（配置装配）输出逐字节一致；`tests/plugin-command-stats.test.ts` 覆盖统计规则、
+  空文档、无文档、参数校验、只读性与两种装配注册。
+
 ### 2.4 架构决策记录（ADR ≥ 3 条）
 - **ADR-01：属性扩展点契约、多处理器协作与事务回滚**（负责：属性+树标签同学；框架侧已采用“高优先级胜出 + 同最高优先级冲突显式报错 + 依托 `EditorSession.edit()` 克隆快照实现单 undo 单元与抛错回滚”）
 - **ADR-02：`box` 读回降级策略与子部件不变量保护**（负责：图形插件同学）
@@ -136,4 +180,5 @@ package "Phase 2: 微内核 + 插件架构 (target: p2)" {
 | 成员 | 场景 | AI 原方案的问题 | 人工检查方式 | 修正方案与启示 |
 |---|---|---|---|---|
 | @船长 | 方式 B 加载器与 `dist/` 路径 | 初始插件桩 `main` 指向源码 `index.js` 且清单校验在 `commit()` 之后 | 审查编译产物路径与回滚时机并编写端到端单测 | 改为 `main` 指向 `dist/` 产物并在 `commit()` 前通过 `getSnapshot()` 校验回滚 |
-| 待补充 | | | | |
+| @嘘月 | 命令插件 `stats` 的"空文档"与"无文档"边界 | 初版把两者混为一谈：测试替身把"没有文档"（`ctx.document` 为 `undefined`）也当成空文档断言 `(total 0, containers 0)`，掩盖了 `no document` 报错分支 | 逐条对照 `phase_cli_2` §2.1 判据重写用例：区分"文档存在但根节点为空"与"未 `init`/`read`"两种情形，跑出 `actual: []` 的失败后定位到是替身构造问题而非命令逻辑问题 | `runStats` 始终构造 `FakeSvgDocumentView`（`root` 可为空），另设无文档用例断言 `no document` 报错；接口 `printError(message)` 只传消息、`error: ` 前缀归宿主，契约写进测试替身注释与 PR |
+| @嘘月 | 测试命令在 Node 24 本机报错 | 仓库脚本 `node --test dist/tests` 在本机 Node 24 报 `Cannot find module .../dist/tests`（把目录参数当模块加载），初看像构建或代码失败 | 读报错原文并用 `node --test dist/tests/*.test.js` 验证全部用例通过，确认是 Node 版本对目录参数处理的差异（CI 固定 Node 18，不受影响） | 本地验证改用显式文件参数，PR 中说明该差异并建议 CI 保持 Node 18；不改 `package.json` 脚本（属框架负责人目录） |
