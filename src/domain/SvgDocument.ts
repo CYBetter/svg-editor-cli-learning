@@ -1,7 +1,9 @@
+import { ExtensionRegistryView, SvgNode, TreeDecorator } from '../../packages/core';
 import { DrawingWriter } from './DrawingWriter';
 import { GroupShape } from './GroupShape';
 import { Numeric } from './Numeric';
 import { Shape } from './Shape';
+import { RootCanvasNodeAdapter, ShapeNodeAdapter } from './ShapeNodeAdapter';
 
 export class SvgDocument {
   private shapes = new Map<string, Shape>();
@@ -13,7 +15,12 @@ export class SvgDocument {
   }
 
   get size(): string { return `${this.width}x${this.height}`; }
+  get canvasWidth(): number { return this.width; }
+  get canvasHeight(): number { return this.height; }
   get elementCount(): number { return this.shapes.size; }
+  getRoots(): readonly Shape[] { return Object.freeze([...this.roots]); }
+  hasId(id: string): boolean { return this.shapes.has(id); }
+  findOptional(id: string): Shape | undefined { return this.shapes.get(id); }
 
   writeTo(writer: DrawingWriter): string {
     return writer.canvas(this.width, this.height, this.roots.map(root => root.writeTo(writer)));
@@ -127,9 +134,17 @@ export class SvgDocument {
     return shape;
   }
 
-  ungroup(id: string): Shape {
+  ungroup(id: string, registry?: ExtensionRegistryView): Shape {
     const group = this.find(id);
     if (!group.isContainer) throw new Error(`not a container: ${id}`);
+    if (registry) {
+      const nodeAdapter = new ShapeNodeAdapter(group);
+      for (const provider of registry.getAllShapes()) {
+        if (provider.matches?.(nodeAdapter) && provider.allowUngroup?.(nodeAdapter) === false) {
+          throw new Error(`cannot ungroup composite shape: ${id}`);
+        }
+      }
+    }
     const parent = this.findParent(group);
     if (!parent) throw new Error(`cannot ungroup top-level container: ${id}`);
     const siblings = parent.getChildren();
@@ -218,10 +233,12 @@ export class SvgDocument {
     throw new Error(`shape is not attached to document: ${shape.id}`);
   }
 
-  tree(id?: string): string {
+  tree(id?: string, decorators?: readonly TreeDecorator[]): string {
     const shape = id === undefined ? undefined : this.find(id);
-    const rows = [shape ? shape.describe() : `svg (${this.size})`];
-    this.appendTreeRows(shape ? shape.getChildren() : this.roots, '', rows);
+    const rootNode: SvgNode = shape ? new ShapeNodeAdapter(shape) : new RootCanvasNodeAdapter(this);
+    const rootLine = shape ? shape.describe() : `svg (${this.size})`;
+    const rows = [this.decorateLine(rootLine, rootNode, decorators)];
+    this.appendTreeRows(shape ? shape.getChildren() : this.roots, '', rows, decorators);
     return rows.join('\n');
   }
 
@@ -231,11 +248,31 @@ export class SvgDocument {
     return [`${shape.label}  parent=${parent}`, ...shape.details().map(line => `  ${line}`)].join('\n');
   }
 
-  private appendTreeRows(shapes: readonly Shape[], prefix: string, rows: string[]): void {
+  private appendTreeRows(
+    shapes: readonly Shape[],
+    prefix: string,
+    rows: string[],
+    decorators?: readonly TreeDecorator[],
+  ): void {
     shapes.forEach((shape, index) => {
       const last = index === shapes.length - 1;
-      rows.push(`${prefix}${last ? '└──' : '├──'} ${shape.describe()}`);
-      this.appendTreeRows(shape.getChildren(), prefix + (last ? '    ' : '│   '), rows);
+      const line = `${prefix}${last ? '└──' : '├──'} ${shape.describe()}`;
+      rows.push(this.decorateLine(line, new ShapeNodeAdapter(shape), decorators));
+      this.appendTreeRows(shape.getChildren(), prefix + (last ? '    ' : '│   '), rows, decorators);
     });
+  }
+
+  private decorateLine(
+    baseLine: string,
+    node: SvgNode,
+    decorators?: readonly TreeDecorator[],
+  ): string {
+    if (!decorators || decorators.length === 0) return baseLine;
+    const tags: string[] = [];
+    for (const decorator of decorators) {
+      const tag = decorator.decorate(node);
+      if (tag && tag.length > 0) tags.push(tag);
+    }
+    return tags.length > 0 ? `${baseLine} ${tags.join(' ')}` : baseLine;
   }
 }

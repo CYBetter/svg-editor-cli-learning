@@ -4,8 +4,8 @@ import { Command } from './Command';
 
 export abstract class EditCommand extends Command {
   override execute(session: EditorSession): string {
-    return session.edit(document => this.apply(document));
+    return session.edit(document => this.apply(document, session));
   }
 
-  protected abstract apply(document: SvgDocument): string;
+  protected abstract apply(document: SvgDocument, session?: EditorSession): string;
 }

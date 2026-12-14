@@ -11,6 +11,6 @@ export class TreeCommand extends Command {
   }
 
   override execute(session: EditorSession): string {
-    return session.document.tree(this.id);
+    return session.document.tree(this.id, session.extensionRegistry?.getAllDecorators());
   }
 }

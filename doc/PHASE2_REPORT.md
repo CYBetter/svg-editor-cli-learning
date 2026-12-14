@@ -26,33 +26,95 @@
 ## 二、SVG 编辑器（CLI 插件式重构）架构与设计分析（核心重点）
 
 ### 2.1 模块划分与依赖关系（负责：@船长）
-- 内核 / 装配处 / 插件三层职责划分
-- 重构前后模块依赖图（PlantUML）
-- 扩展点清单（逐项对应接口名、职责、内核调用的文件名与函数名、已有实现、禁用行为、违约报错）
 
-| 接口名 | 职责 | 内核调用位置（文件名与函数名） | 已有实现 | 禁用可选扩展时行为 | 违约报错 |
+#### 三层职责划分
+- **内核层（`packages/core/` + `src/domain/` + `src/application/` + `src/cli/` + `src/infrastructure/`）**：维护 SVG 组合模型、命令会话与历史栈（`EditorSession`）、XML 读写，以及四个扩展点接口与只读视图 `ExtensionRegistryView`。内核**只依赖接口**，绝不引用任何具体插件或加载器实现。
+- **宿主与装配层（`packages/host/` + `src/Main.ts`）**：组合根与动态加载器，负责维护 `PluginRegistry`（实现 `ExtensionRegistryView`）、解析 `plugins.config.json`、校验插件 `package.json` 的 `contributes` 清单并向内核注入注册表。
+- **插件层（`packages/plugins/*`）**：独立可测的扩展包，仅依赖 `packages/core/` 公开抽象与接口，严禁依赖 `packages/host/` 或 `src/` 内部实现（由 `scripts/check-isolation.js` 在 CI 自动拦截）。
+
+#### 重构前后模块依赖图（PlantUML）
+
+```plantuml
+@startuml
+title Phase 1 (重构前) vs Phase 2 (插件化微内核重构后)
+
+package "Phase 1: 单体内核 (tag: final)" {
+  [CommandDispatcher] --> [19 内置命令]
+  [ShapeFactory] --> [6 内置图形类]
+  [SetCommand] --> [Shape 白名单]
+  [TreeCommand] --> [SvgDocument.tree]
+}
+
+package "Phase 2: 微内核 + 插件架构 (target: p2)" {
+  package "packages/core (稳定接口层)" {
+    interface ExtensionRegistryView
+    interface ShapeProvider
+    interface Command
+    interface TreeDecorator
+    interface AttributeHandler
+    interface SvgNode
+  }
+
+  package "src (内核实现)" {
+    [CommandDispatcher (P2)] --> ExtensionRegistryView
+    [ShapeFactory (P2)] --> ExtensionRegistryView
+    [SetCommand (P2)] --> ExtensionRegistryView
+    [TreeCommand / SvgDocument] --> ExtensionRegistryView
+    [EditorSession] --> ExtensionRegistryView
+  }
+
+  package "packages/host (装配与加载层)" {
+    [PluginRegistry] ..|> ExtensionRegistryView
+    [loader.ts (方式B)] --> [PluginRegistry]
+    [bootstrap.ts (方式A)] --> [PluginRegistry]
+    [Main.ts] --> [bootstrap.ts (方式A)]
+    [Main.ts] --> [loader.ts (方式B)]
+  }
+
+  package "packages/plugins (独立插件层)" {
+    [plugin-shapes (box)] ..|> ShapeProvider
+    [plugin-commands (stats/dir)] ..|> Command
+    [plugin-attr-tree] ..|> AttributeHandler
+    [plugin-attr-tree] ..|> TreeDecorator
+  }
+}
+@enduml
+```
+
+#### 扩展点清单（逐项对应代码位置与契约）
+
+| 接口名 | 职责 | 内核调用位置（文件名与函数名） | 已有实现 | 禁用可选扩展时行为 | 违约报错 / 保护机制 |
 |---|---|---|---|---|---|
-| `ShapeProvider` | 扩展图形类型创建与读回 | 待内核迁移后填入 | 基础 6 图形、`box` | 保留 Phase 1 内置 6 图形 | — |
-| `Command` | 扩展 CLI 可用命令 | 待内核迁移后填入 | `stats`、`dir` | `error: unknown command: <name>` | — |
-| `TreeDecorator` | 结构树行尾标签 | 待内核迁移后填入 | `modified-star`、`(box)` | 与 Phase 1 `tree` 逐字节一致 | — |
-| `AttributeHandler` | 属性领域语义与事务 | 待内核迁移后填入 | `box` 的 `fill`、`label` | 走 Phase 1 默认白名单 | 报错回滚不转默认 |
+| `ShapeProvider` | 定义新图形类型的创建、复合结构物化、`data-kind` 识别与 `ungroup` 保护 | `src/domain/ShapeFactory.ts` → `ShapeFactory.create()`；`src/domain/SvgDocument.ts` → `SvgDocument.ungroup()` | 内置 6 种图形（默认注册）；`box`（插件接入） | 仅启用 Phase 1 内置 6 种图形，`create box` 报 `unknown shape type: box (is the plugin loaded?)` | 未知 `tagName` 抛 `unknown shape type`；全局 id 冲突由 `SvgDocument.add()` 整棵子树拦截；`allowUngroup() === false` 抛 `cannot ungroup composite shape: <id>` |
+| `Command` | 注册新的 CLI 命令（名称、用法、帮助文案、只读/编辑语义） | `src/cli/CommandDispatcher.ts` → `CommandDispatcher.parse()`；`src/application/commands/HelpCommand.ts` → `HelpCommand.execute()` | `stats-stub`（桩）；`stats`、`dir`（插件接入） | `help` 输出与 Phase 1 逐字节一致；执行未加载命令报 `error: unknown command: <name>` | 重复命令名在注册阶段抛 `error: duplicate registration: commands/<name>` 并回滚该插件 |
+| `TreeDecorator` | 为 `tree` 结构树每行（含根 `svg` 行）行尾追加标签，并监听文档事件维护实例状态 | `src/domain/SvgDocument.ts` → `SvgDocument.tree()` / `decorateLine()`；`src/application/EditorSession.ts` → `emitDocumentEvent()` | `modified-star`、`(box)`（插件接入） | `decorators` 为空时 `tree` 输出与 Phase 1 基线逐字节一致 | 重复装饰器名在注册阶段抛 `error: duplicate registration: decorators/<name>` 并回滚 |
+| `AttributeHandler` | 定义属性在特定图形上的领域语义（如 `box` 的 `fill`/`label`），按优先级裁决并受事务保护 | `src/application/commands/SetCommand.ts` → `SetCommand.apply()`（运行于 `EditorSession.edit()` 的 `before.clone()` 事务快照中） | `box` 的 `fill`、`label`（插件接入） | 无处理器命中时自动走 Phase 1 默认属性白名单，未知属性报 `error: unknown attribute: <attr>` | 同最高优先级多个处理器同时命中抛 `ambiguous attribute handlers`；处理器部分修改后抛错时，由 `EditorSession.edit()` 丢弃克隆副本完整回滚，绝不转入默认处理 |
 
 ### 2.2 双装配方式与加载器设计（负责：@船长）
-- 方式 A（组合根改代码）与方式 B（`plugins.config.json` + `contributes`）共用统一注册路径说明
-- 4 类加载错误、重复注册及暂存回滚机制
-- 两种装配方式一致性与 `git diff` 隔离性验证证据
+- **统一注册路径**：方式 A（`packages/host/bootstrap.ts` → `bootstrapWithPlugins`）与方式 B（`packages/host/loader.ts` → `loadPluginsFromConfig`）均通过 `PluginRegistry.createStagingContext()` 进行暂存注册与提交，保证同一插件集合在两种方式下产出完全一致的 `ExtensionRegistryView`（已在 `tests/microkernel-integration.test.ts` 验证双装配同一会话输出逐字节相同）。
+- **配置文件格式（`plugins.config.json`）**：支持 `plugins` 数组按声明顺序加载，每项包含 `module`（相对路径以配置文件目录为基准，包名按 Node 模块解析）、可选 `options` 对象及 `enabled: false` 跳过开关。
+- **4 类加载错误、重复注册与回滚**：
+  - 模块找不到：`error: plugin not found: <module>`
+  - 无默认导出（含 `module.exports = null`）：`error: plugin has no default export: <module>`
+  - 清单声明与实际注册不一致：`error: plugin manifest mismatch: <name> (declared: …, registered: …)`（在 `commit()` 前直接 `rollback()`）
+  - 激活抛错或模块求值失败：`error: plugin failed to activate: <name> (<reason>)`（回滚该插件暂存注册并继续加载后续插件）
+  - 同类注册名重复：`error: duplicate registration: <category>/<name>`（回滚当前冲突插件，保留已成功插件）
+  - 配置文件语法/结构不合法：`error: invalid plugin config`（以默认内置能力启动，主程序不退出）
 
 ### 2.3 设计模式与效果分析（负责：CLI 各插件同学）
 - **命令模式**（`stats`、`dir` 独立插件包接入）
-- **适配器模式**（`dir` 目录访问抽象接口、真实文件系统适配器与测试替身角色对应）
+- **适配器模式**（`dir` 目录访问抽象接口、真实文件系统适配器与测试替身角色对应；以及内核侧 `ShapeNodeAdapter` / `DocumentViewAdapter` 将内部领域模型适配为 `packages/core` 公开抽象）
 - **装饰器模式**（`TreeDecorator` 多标签共存、状态封装在实例字段）
 - **组合模式与开闭原则（OCP）**（`box` 复合图形接入内核零改动）
 
 ### 2.4 架构决策记录（ADR ≥ 3 条）
-- **ADR-01：属性扩展点契约、多处理器协作与事务回滚**（负责：属性+树标签同学）
+- **ADR-01：属性扩展点契约、多处理器协作与事务回滚**（负责：属性+树标签同学；框架侧已采用“高优先级胜出 + 同最高优先级冲突显式报错 + 依托 `EditorSession.edit()` 克隆快照实现单 undo 单元与抛错回滚”）
 - **ADR-02：`box` 读回降级策略与子部件不变量保护**（负责：图形插件同学）
 - **ADR-03：dirty 语义判定、祖先传播与多标签拼接顺序**（负责：属性+树标签同学）
-- **ADR-04：配置清单校验时机与加载失败回滚策略**（负责：@船长，可选补充）
+- **ADR-04：配置清单校验时机与加载失败回滚策略**（负责：@船长）
+  - **背景**：方式 B 加载插件时，可能出现插件在 `activate()` 中注册了一半扩展后抛错，或实际注册集合与 `package.json` 的 `contributes` 不一致。
+  - **决策**：采用**暂存事务（Staging Context）+ 提交前清单比对**。插件 `activate(ctx)` 写入临时 `staged*` Map，激活成功后再通过 `getSnapshot()` 与 `contributes` 比对集合；仅当全部通过才调用 `commit()` 写入全局注册表，任意环节失败则立即 `rollback()` 并打印标准错误继续启动。
+  - **权衡与效果**：避免了“半残插件污染全局注册表”的状态泄漏，确保坏插件不影响主程序启动与其他健康插件的运行（已由 `tests/loader.test.ts` 与 `tests/registry.test.ts` 完整覆盖）。
 
 ### 2.5 代码度量对比（`docs/metrics/`）
 - 从 `final` 到 `p2` 的内核 / 装配处 / 插件代码行数与圈复杂度增量分析

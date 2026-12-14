@@ -1,3 +1,5 @@
+import { DocumentEvent, ExtensionRegistryView, SvgDocumentView } from '../../packages/core';
+import { DocumentViewAdapter } from '../domain/ShapeNodeAdapter';
 import { SvgDocument } from '../domain/SvgDocument';
 import { HistoryEntry } from './HistoryEntry';
 import { DocumentSaver } from './DocumentSaver';
@@ -8,9 +10,29 @@ export class EditorSession {
   private undoStack: HistoryEntry[] = [];
   private redoStack: HistoryEntry[] = [];
   private historyBlocked = true;
+  private dirty = false;
   private sourcePath?: string;
 
-  constructor(private readonly saver?: DocumentSaver, private readonly reader?: DocumentReader) {}
+  constructor(
+    private readonly saver?: DocumentSaver,
+    private readonly reader?: DocumentReader,
+    private readonly registry?: ExtensionRegistryView,
+  ) {}
+
+  get extensionRegistry(): ExtensionRegistryView | undefined {
+    return this.registry;
+  }
+
+  get documentView(): SvgDocumentView | undefined {
+    return this.currentDocument ? new DocumentViewAdapter(this.currentDocument, this.dirty) : undefined;
+  }
+
+  private emitDocumentEvent(event: DocumentEvent): void {
+    if (!this.registry) return;
+    for (const decorator of this.registry.getAllDecorators()) {
+      decorator.onDocumentEvent?.(event);
+    }
+  }
 
   read(filePath: string): string {
     if (!this.reader) throw new Error('reading is not configured');
@@ -32,6 +54,8 @@ export class EditorSession {
     const result = `saved to ${target} (${document.elementCount} elements)`;
     this.saver.save(document, target);
     this.clearHistory();
+    this.dirty = false;
+    this.emitDocumentEvent({ type: 'document-saved' });
     return result;
   }
 
@@ -51,6 +75,8 @@ export class EditorSession {
     // 文档操作成功后才清历史；init 和 canvas 修改共用同一边界。
     this.currentDocument = document;
     this.clearHistory();
+    this.dirty = false;
+    this.emitDocumentEvent({ type: 'document-loaded' });
     return document;
   }
 
@@ -70,6 +96,8 @@ export class EditorSession {
     this.undoStack.push(entry);
     this.redoStack = [];
     this.historyBlocked = false;
+    this.dirty = true;
+    this.emitDocumentEvent({ type: 'node-modified', nodeIds: [] });
     return result;
   }
 
@@ -81,6 +109,8 @@ export class EditorSession {
     this.currentDocument = restored;
     this.undoStack.pop();
     this.redoStack.push(entry);
+    this.dirty = this.undoStack.length > 0;
+    this.emitDocumentEvent({ type: 'undo-redo', dirty: this.dirty });
     return `undone: ${entry.description}`;
   }
 
@@ -92,6 +122,8 @@ export class EditorSession {
     this.currentDocument = restored;
     this.redoStack.pop();
     this.undoStack.push(entry);
+    this.dirty = true;
+    this.emitDocumentEvent({ type: 'undo-redo', dirty: this.dirty });
     return `redone: ${entry.description}`;
   }
 

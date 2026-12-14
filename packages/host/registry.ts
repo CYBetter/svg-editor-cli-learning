@@ -1,6 +1,7 @@
 import {
   AttributeHandler,
   Command,
+  ExtensionRegistryView,
   PluginContext,
   ShapeProvider,
   TreeDecorator,
@@ -13,7 +14,7 @@ export interface RegisteredSnapshot {
   attributes: string[];
 }
 
-export class PluginRegistry {
+export class PluginRegistry implements ExtensionRegistryView {
   private readonly shapes = new Map<string, ShapeProvider>();
   private readonly commands = new Map<string, Command>();
   private readonly decorators = new Map<string, TreeDecorator>();
@@ -88,6 +89,10 @@ export class PluginRegistry {
 
   getShape(type: string): ShapeProvider | undefined {
     return this.shapes.get(type);
+  }
+
+  getAllShapes(): readonly ShapeProvider[] {
+    return [...this.shapes.values()];
   }
 
   getCommand(name: string): Command | undefined {

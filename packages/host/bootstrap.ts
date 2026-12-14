@@ -17,8 +17,11 @@ export function bootstrapWithPlugins(plugins: PluginModule[]): PluginRegistry {
   return registry;
 }
 
-export function bootstrapFromConfig(configPath: string): PluginRegistry {
+export function bootstrapFromConfig(
+  configPath: string,
+  logError: (msg: string) => void = console.error
+): PluginRegistry {
   const registry = new PluginRegistry();
-  loadPluginsFromConfig(configPath, registry);
+  loadPluginsFromConfig(configPath, registry, logError);
   return registry;
 }

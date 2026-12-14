@@ -10,8 +10,19 @@ export abstract class Shape {
   }
 
   get id(): string { return this.shapeId; }
+  get tagName(): string { return this.elementName; }
   get isContainer(): boolean { return false; }
   get isAttached(): boolean { return this.attached; }
+
+  getAttribute(name: string): string | undefined {
+    if (this.styles.has(name)) return this.styles.get(name);
+    const geom = this.geometryAttributes();
+    return Object.prototype.hasOwnProperty.call(geom, name) ? String(geom[name]) : undefined;
+  }
+
+  getTextContent(): string | undefined {
+    return this.textContent;
+  }
 
   /** 树结构内部接口，仅由 SvgDocument / 容器插入流程调用。 */
   markAttached(): void {

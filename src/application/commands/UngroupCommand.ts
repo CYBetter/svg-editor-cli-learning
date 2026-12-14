@@ -1,4 +1,5 @@
 import { SvgDocument } from '../../domain/SvgDocument';
+import { EditorSession } from '../EditorSession';
 import { EditCommand } from './EditCommand';
 
 export class UngroupCommand extends EditCommand {
@@ -10,8 +11,8 @@ export class UngroupCommand extends EditCommand {
     this.id = args[0];
   }
 
-  protected override apply(document: SvgDocument): string {
-    const group = document.ungroup(this.id);
+  protected override apply(document: SvgDocument, session?: EditorSession): string {
+    const group = document.ungroup(this.id, session?.extensionRegistry);
     return `${group.label} ungrouped`;
   }
 }

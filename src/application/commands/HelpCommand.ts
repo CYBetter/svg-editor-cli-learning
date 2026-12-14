@@ -45,6 +45,15 @@ export class HelpCommand extends Command {
       '成功 init、read、save 或 canvas 修改会清空并禁用历史，直到下一次成功编辑。',
       '读取范围：UTF-8 XML 1.0；六类图形及白名单属性，几何字段完整且为纯数值。',
       '根须有正 width/height；viewBox 省略或为 0 0 width height；扩展属性明确报错。',
-    ].join('\n');
+    ].concat(
+      (() => {
+        const pluginCommands = session.extensionRegistry?.getAllCommands() ?? [];
+        if (pluginCommands.length === 0) return [];
+        return [
+          '插件命令：',
+          ...pluginCommands.map(cmd => `  ${cmd.usage.padEnd(30)} ${cmd.description}`),
+        ];
+      })()
+    ).join('\n');
   }
 }

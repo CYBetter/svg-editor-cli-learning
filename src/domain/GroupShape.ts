@@ -2,13 +2,28 @@ import { Shape } from './Shape';
 
 export class GroupShape extends Shape {
   private children: Shape[] = [];
+  private readonly dataKind?: string;
+
+  constructor(id: string, dataKind?: string) {
+    super(id);
+    this.dataKind = dataKind;
+  }
 
   override get label(): string { return `g#${this.id}`; }
   protected override get elementName(): string { return 'g'; }
   override get isContainer(): boolean { return true; }
 
+  override getAttribute(name: string): string | undefined {
+    if (name === 'data-kind') return this.dataKind;
+    return super.getAttribute(name);
+  }
+
+  protected override outputAttributes(): Readonly<Record<string, number | string>> {
+    return this.dataKind ? { 'data-kind': this.dataKind } : {};
+  }
+
   protected override cloneGeometry(): GroupShape {
-    const copy = new GroupShape(this.id);
+    const copy = new GroupShape(this.id, this.dataKind);
     // 原树已有效；按原顺序递归复制并重建归属，不共享孩子数组或对象。
     copy.children = this.children.map(child => {
       const cloned = child.clone();

@@ -1,5 +1,6 @@
 import { ShapeFactory } from '../../domain/ShapeFactory';
 import { CommandToken } from '../CommandToken';
+import { EditorSession } from '../EditorSession';
 import { SvgDocument } from '../../domain/SvgDocument';
 import { EditCommand } from './EditCommand';
 
@@ -22,8 +23,8 @@ export class CreateCommand extends EditCommand {
     }
   }
 
-  protected override apply(document: SvgDocument): string {
-    const shape = new ShapeFactory().create(this.type, this.id, this.params);
+  protected override apply(document: SvgDocument, session?: EditorSession): string {
+    const shape = new ShapeFactory(session?.extensionRegistry).create(this.type, this.id, this.params);
     document.add(shape, this.containerId);
     const parent = this.containerId === undefined ? '' : ` in ${document.find(this.containerId).label}`;
     return `${shape.label} created${parent}`;
