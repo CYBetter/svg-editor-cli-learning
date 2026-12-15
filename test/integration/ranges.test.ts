@@ -22,4 +22,23 @@ export async function checkSourceRanges(): Promise<void> {
   checkRect('start', 3);
   checkRect('end', 8);
   console.log('PASS: rect#start and rect#end resolve to lines 3 and 8 in flow.svg');
+
+  const annotated = await workspace.openTextDocument({
+    language: 'xml',
+    content: [
+      '<?xml version="1.0"?>',
+      '<svg>',
+      '  <!-- <rect id="hidden"/> -->',
+      "  <rect id='visible'/>",
+      '</svg>'
+    ].join('\r\n')
+  });
+  const { children } = SvgParser.parse(annotated.getText());
+  assert.equal(children.length, 1);
+  const visible = children[0];
+  assert.equal(visible?.id, 'visible');
+  const start = annotated.positionAt(visible.nameStart);
+  assert.deepEqual([start.line, start.character], [3, 3]);
+  assert.equal(annotated.getText(new Range(start, annotated.positionAt(visible.nameEnd))), 'rect');
+  console.log('PASS: skipped commented rect and located the visible rect on line 4');
 }

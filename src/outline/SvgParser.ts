@@ -11,13 +11,39 @@ export class SvgParser {
   }
 
   private readDocument(): SvgNode {
-    this.skipWhitespace();
+    this.skipDocumentTrivia();
     const root = this.readElement();
-    this.skipWhitespace();
+    this.skipDocumentTrivia();
     if (root.tag !== 'svg' || this.pos !== this.source.length) {
       throw new SyntaxError('Expected a single SVG root element');
     }
     return root;
+  }
+
+  private skipDocumentTrivia(): void {
+    this.skipWhitespace();
+    while (this.skipCommentOrInstruction()) {
+      this.skipWhitespace();
+    }
+  }
+
+  // Advance in the original source so that later elements keep their offsets.
+  private skipCommentOrInstruction(): boolean {
+    let terminator: string;
+    if (this.consume('<!--')) {
+      terminator = '-->';
+    } else if (this.consume('<?')) {
+      terminator = '?>';
+    } else {
+      return false;
+    }
+
+    const end = this.source.indexOf(terminator, this.pos);
+    if (end === -1) {
+      throw new SyntaxError(`Expected ${terminator} before end of document`);
+    }
+    this.pos = end + terminator.length;
+    return true;
   }
 
   private readElement(): SvgNode {
@@ -42,6 +68,9 @@ export class SvgParser {
         throw new SyntaxError(`Unclosed <${tag}>`);
       }
       this.pos = next;
+      if (this.skipCommentOrInstruction()) {
+        continue;
+      }
       if (this.consume('</')) {
         const closingTag = this.readName();
         if (closingTag !== tag) {
@@ -63,8 +92,12 @@ export class SvgParser {
       this.skipWhitespace();
       this.expect('=');
       this.skipWhitespace();
-      this.expect('"');
-      const end = this.source.indexOf('"', this.pos);
+      const quote = this.source[this.pos];
+      if (quote !== '"' && quote !== "'") {
+        throw new SyntaxError(`Expected quoted value for ${name} at offset ${this.pos}`);
+      }
+      this.pos++;
+      const end = this.source.indexOf(quote, this.pos);
       if (end === -1) {
         throw new SyntaxError(`Unclosed attribute ${name}`);
       }

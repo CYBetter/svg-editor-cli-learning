@@ -103,3 +103,52 @@ test('keeps the opening name range for nested elements with the same tag', () =>
   assert.equal(outer.nameStart, outer.start + 1);
   assert.equal(inner.nameStart, inner.start + 1);
 });
+
+test('excludes the XML declaration, instructions and surrounding comments from the root range', () => {
+  const prefix = '\uFEFF<?xml version="1.0" encoding="UTF-8"?>\r\n' +
+    '<?xml-stylesheet href="theme.css"?>\r\n<!-- 图形 🚀 -->\r\n';
+  const element = "<svg id='画布'><path/></svg>";
+  const root = SvgParser.parse(prefix + element + '\n<!-- end --><!-- done -->');
+  assert.equal(root.id, '画布');
+  assert.equal(root.start, prefix.length);
+  assert.equal(root.end, prefix.length + element.length);
+  assert.equal(root.nameStart, prefix.length + 1);
+  assert.equal(root.children.length, 1);
+});
+
+test('ignores apparent elements inside comments without shifting real elements', () => {
+  const rect = "<rect id='visible'/>";
+  const source = '<svg><g><!-- <rect id="hidden"/>\n</g> -->' +
+    '<!-- 🚀 -->' + rect + '<?note x > y?><text>前<!-- <path/> -->后</text></g></svg>';
+  const group = SvgParser.parse(source).children[0];
+  assert.ok(group);
+  assert.deepEqual(group.children.map(node => node.tag), ['rect', 'text']);
+  const [visible, text] = group.children;
+  assert.ok(visible && text);
+  assert.equal(visible.id, 'visible');
+  assert.equal(source.slice(visible.start, visible.end), rect);
+  assert.equal(source.slice(visible.nameStart, visible.nameEnd), 'rect');
+  assert.equal(text.children.length, 0);
+  assert.equal(source.slice(text.start, text.end), '<text>前<!-- <path/> -->后</text>');
+});
+
+test('matches each attribute to its own quote delimiter', () => {
+  const source = `<svg><g title='a "quoted" > b' id = "it's-here">
+    <use title="it's > here" id='a"b' href='#source'/>
+  </g></svg>`;
+  const group = SvgParser.parse(source).children[0];
+  assert.equal(group?.id, "it's-here");
+  assert.equal(group.children[0]?.id, 'a"b');
+});
+
+test('rejects incomplete declarations, comments and quoted values', () => {
+  for (const source of [
+    '<?xml version="1.0"><svg/>',
+    '<svg><!-- unfinished </svg>',
+    '<svg/><!-- unfinished',
+    `<svg id='unfinished"/>`,
+    '<svg id=unquoted/>'
+  ]) {
+    assert.throws(() => SvgParser.parse(source), SyntaxError, source);
+  }
+});
