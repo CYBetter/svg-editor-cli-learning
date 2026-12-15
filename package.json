@@ -22,8 +22,9 @@
   "scripts": {
     "compile": "tsc -p .",
     "watch": "tsc -p . --watch",
-    "typecheck": "tsc -p . --noEmit && tsc -p test/integration --noEmit",
-    "test:integration": "npm run compile && tsc -p test/integration && node out/test/integration/run.js",
+    "typecheck": "tsc -p . --noEmit && tsc -p test --noEmit",
+    "test:unit": "tsc -p test && node --test \"out/test/unit/*.test.js\"",
+    "test:integration": "npm run compile && tsc -p test && node out/test/integration/run.js",
     "vscode:prepublish": "npm run compile"
   },
   "devDependencies": {

@@ -1,0 +1,106 @@
+import type { SvgNode } from './SvgNode';
+
+/** Builds the outline tree directly from source, without a shape whitelist. */
+export class SvgParser {
+  private pos = 0;
+
+  private constructor(private readonly source: string) {}
+
+  static parse(source: string): SvgNode {
+    return new SvgParser(source).readDocument();
+  }
+
+  private readDocument(): SvgNode {
+    this.skipWhitespace();
+    const root = this.readElement();
+    this.skipWhitespace();
+    if (root.tag !== 'svg' || this.pos !== this.source.length) {
+      throw new SyntaxError('Expected a single SVG root element');
+    }
+    return root;
+  }
+
+  private readElement(): SvgNode {
+    this.expect('<');
+    const tag = this.readName();
+    const id = this.readAttributes();
+    const children: SvgNode[] = [];
+    const node = { tag, id, children };
+    if (this.consume('/>')) {
+      return node;
+    }
+    this.expect('>');
+
+    // Skip character data, but retain nested elements such as <text><tspan/>.
+    for (;;) {
+      const next = this.source.indexOf('<', this.pos);
+      if (next === -1) {
+        throw new SyntaxError(`Unclosed <${tag}>`);
+      }
+      this.pos = next;
+      if (this.consume('</')) {
+        const closingTag = this.readName();
+        if (closingTag !== tag) {
+          throw new SyntaxError(`Expected </${tag}>, found </${closingTag}>`);
+        }
+        this.skipWhitespace();
+        this.expect('>');
+        return node;
+      }
+      children.push(this.readElement());
+    }
+  }
+
+  private readAttributes(): string | undefined {
+    let id: string | undefined;
+    this.skipWhitespace();
+    while (this.source[this.pos] !== '>' && this.source[this.pos] !== '/') {
+      const name = this.readName();
+      this.skipWhitespace();
+      this.expect('=');
+      this.skipWhitespace();
+      this.expect('"');
+      const end = this.source.indexOf('"', this.pos);
+      if (end === -1) {
+        throw new SyntaxError(`Unclosed attribute ${name}`);
+      }
+      if (name === 'id') {
+        id = this.source.slice(this.pos, end);
+      }
+      this.pos = end + 1;
+      this.skipWhitespace();
+    }
+    return id;
+  }
+
+  private readName(): string {
+    const start = this.pos;
+    while (this.pos < this.source.length && !/[\s<>=/"'!?]/.test(this.source.charAt(this.pos))) {
+      this.pos++;
+    }
+    if (start === this.pos) {
+      throw new SyntaxError(`Expected a name at offset ${start}`);
+    }
+    return this.source.slice(start, this.pos);
+  }
+
+  private skipWhitespace(): void {
+    while (/\s/.test(this.source.charAt(this.pos))) {
+      this.pos++;
+    }
+  }
+
+  private consume(value: string): boolean {
+    if (!this.source.startsWith(value, this.pos)) {
+      return false;
+    }
+    this.pos += value.length;
+    return true;
+  }
+
+  private expect(value: string): void {
+    if (!this.consume(value)) {
+      throw new SyntaxError(`Expected ${value} at offset ${this.pos}`);
+    }
+  }
+}

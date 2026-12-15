@@ -29,7 +29,9 @@ npm run compile
 
 示例中的两个矩形分别是第 3 行的 `rect#start` 和第 8 行的 `rect#end`。目录 `folder.svg` 和普通文件 `notes.txt` 用于对照文件类型。
 
-## 运行集成测试
+## 运行测试
+
+执行 `npm run test:unit`，在 Node.js 中验证 SVG 元素的层级、顺序和原始 ID。单元测试无需启动 VS Code。
 
 执行 `npm run test:integration`，在独立的 VS Code 扩展宿主中检查自动激活和文件标记。测试覆盖 SVG 文件、普通文件、目录、缺失路径和取消请求，并核对 SVG 文件内容是否保持不变。
 
