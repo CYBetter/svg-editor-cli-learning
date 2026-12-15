@@ -3,6 +3,7 @@ import { checkFileDecorations } from './decoration.test';
 import { checkSourceRanges } from './ranges.test';
 import { checkNativeOutline } from './outline.test';
 import { checkUnsavedOutlineEdits } from './outlineEdits.test';
+import { checkOutlineRecovery, checkXmlIsolation } from './outlineRecovery.test';
 
 export async function run(): Promise<void> {
   await checkActivation();
@@ -10,4 +11,6 @@ export async function run(): Promise<void> {
   await checkSourceRanges();
   await checkNativeOutline();
   await checkUnsavedOutlineEdits();
+  await checkOutlineRecovery();
+  await checkXmlIsolation();
 }
