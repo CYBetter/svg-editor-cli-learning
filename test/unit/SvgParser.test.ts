@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SvgParser } from '../../src/outline/SvgParser';
+import { SvgParseError, SvgParser } from '../../src/outline/SvgParser';
 
 test('keeps the root and sibling order of the flow example', () => {
   const root = SvgParser.parse(readFileSync('examples/flow.svg', 'utf8'));
@@ -149,6 +149,61 @@ test('rejects incomplete declarations, comments and quoted values', () => {
     `<svg id='unfinished"/>`,
     '<svg id=unquoted/>'
   ]) {
-    assert.throws(() => SvgParser.parse(source), SyntaxError, source);
+    assert.throws(() => SvgParser.parse(source), SvgParseError, source);
   }
+});
+
+test('reports a typed error at every incomplete prefix and parses the repaired document', () => {
+  const source = `<?xml version="1.0"?><svg><!-- 注释 --><g id='a'><rect/></g></svg>`;
+  for (let end = 0; end < source.length; end++) {
+    const partial = source.slice(0, end);
+    assert.throws(() => SvgParser.parse(partial), (error: unknown) => {
+      assert.ok(error instanceof SvgParseError);
+      assert.ok(error.offset >= 0 && error.offset <= partial.length);
+      return true;
+    }, partial);
+  }
+  const group = SvgParser.parse(source).children[0];
+  assert.equal(group?.id, 'a');
+  assert.equal(group.children[0]?.tag, 'rect');
+});
+
+test('points to a mismatched closing name using the original UTF-16 offset', () => {
+  const prefix = '<svg>\r\n<text>开始🚀</text><g></';
+  assert.throws(() => SvgParser.parse(prefix + 'svg>'), {
+    name: 'SvgParseError',
+    offset: prefix.length,
+    message: /Expected <\/g>, found <\/svg>/
+  });
+  assert.equal(SvgParser.parse(prefix + 'g></svg>').children[1]?.tag, 'g');
+});
+
+test('an unfinished attribute cannot consume the following element', () => {
+  const source = '<svg><rect id="open/><path title=" /></svg>';
+  assert.throws(() => SvgParser.parse(source), {
+    name: 'SvgParseError',
+    offset: source.indexOf('<path')
+  });
+  const repaired = SvgParser.parse('<svg><rect id="open"/><path title="a &lt; b" /></svg>');
+  assert.deepEqual(repaired.children.map(node => node.tag), ['rect', 'path']);
+});
+
+test('rejects duplicate and unseparated attributes at the offending name', () => {
+  for (const [prefix, suffix] of [
+    ['<svg id="one" ', 'id="two"/>'],
+    ['<svg id="one"', 'width="10"/>']
+  ] as const) {
+    assert.throws(() => SvgParser.parse(prefix + suffix), {
+      name: 'SvgParseError',
+      offset: prefix.length
+    });
+  }
+});
+
+test('distinguishes missing input from a wrong root or trailing content', () => {
+  for (const source of ['', '<svg><g>', '<svg><path id="open', '<svg></svg', '<svg><rect/']) {
+    assert.throws(() => SvgParser.parse(source), { name: 'SvgParseError', offset: source.length });
+  }
+  assert.throws(() => SvgParser.parse('<g/>'), { name: 'SvgParseError', offset: 1 });
+  assert.throws(() => SvgParser.parse('<svg/> <svg/>'), { name: 'SvgParseError', offset: 7 });
 });
