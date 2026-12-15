@@ -31,8 +31,8 @@ npm run compile
 
 ## 运行测试
 
-执行 `npm run test:unit`，在 Node.js 中验证 SVG 元素的层级、顺序和原始 ID。单元测试无需启动 VS Code。
+执行 `npm run test:unit`，在 Node.js 中验证 SVG 元素的层级、顺序、原始 ID 和源码范围。测试覆盖同名元素、多行属性、不同换行符和表情符号，无需启动 VS Code。
 
-执行 `npm run test:integration`，在独立的 VS Code 扩展宿主中检查自动激活和文件标记。测试覆盖 SVG 文件、普通文件、目录、缺失路径和取消请求，并核对 SVG 文件内容是否保持不变。
+执行 `npm run test:integration`，在独立的 VS Code 扩展宿主中检查自动激活、文件标记和源码定位。测试会核对 SVG 文件内容是否保持不变，并确认示例中两个矩形的标签名分别定位到第 3 行和第 8 行。
 
 默认由测试工具下载并缓存 VS Code。若想使用本机已有的 VS Code，可先将环境变量 `VSCODE_EXECUTABLE_PATH` 设为可执行文件的绝对路径。在 Windows 上请指向 `Code.exe`。

@@ -21,15 +21,19 @@ export class SvgParser {
   }
 
   private readElement(): SvgNode {
+    const start = this.pos;
     this.expect('<');
+    const nameStart = this.pos;
     const tag = this.readName();
+    const nameEnd = this.pos;
     const id = this.readAttributes();
-    const children: SvgNode[] = [];
-    const node = { tag, id, children };
-    if (this.consume('/>')) {
-      return node;
-    }
+    const children = this.consume('/>') ? [] : this.readContent(tag);
+    return { tag, id, start, end: this.pos, nameStart, nameEnd, children };
+  }
+
+  private readContent(tag: string): SvgNode[] {
     this.expect('>');
+    const children: SvgNode[] = [];
 
     // Skip character data, but retain nested elements such as <text><tspan/>.
     for (;;) {
@@ -45,7 +49,7 @@ export class SvgParser {
         }
         this.skipWhitespace();
         this.expect('>');
-        return node;
+        return children;
       }
       children.push(this.readElement());
     }
