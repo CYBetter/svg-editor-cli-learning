@@ -23,6 +23,7 @@
     "compile": "tsc -p .",
     "watch": "tsc -p . --watch",
     "typecheck": "tsc -p . --noEmit && tsc -p test --noEmit",
+    "test": "npm run compile && npm run test:unit && node out/test/integration/run.js",
     "test:unit": "tsc -p test && node --test \"out/test/unit/*.test.js\"",
     "test:integration": "npm run compile && tsc -p test && node out/test/integration/run.js",
     "vscode:prepublish": "npm run compile"
