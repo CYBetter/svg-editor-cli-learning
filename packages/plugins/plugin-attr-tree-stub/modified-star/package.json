@@ -1,0 +1,7 @@
+{
+  "name": "@svgframe/plugin-modified-star",
+  "version": "0.1.0",
+  "private": true,
+  "main": "../../../../dist/packages/plugins/plugin-attr-tree-stub/modified-star/index.js",
+  "contributes": { "decorators": ["modified-star"] }
+}
