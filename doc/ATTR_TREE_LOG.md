@@ -18,6 +18,17 @@
 
 ## 后续每次开发填写
 
+### 2026-12-16：同步上游与真实 CLI 验证
+
+- fetch 后上游为 28edfe4；执行 git rebase origin/main，无冲突。
+- 历史提交映射：75ea2d0 → 367c8d6（准备）；c86c0aa → 011a216（插件）。下方 12/14 记录保留当时的历史编号。
+- 新增 BoxTypeLabelCli.test.ts，真实 Node CLI 子进程执行 init/create/tree/move/undo/redo，覆盖嵌套 box 和 tree 子树。
+- 图形由独立测试提供者构造；正式 box 插件尚未联调。
+- A/B 输出用 Buffer 逐字节比较；配置禁用与未注册装饰器逐字节一致；启用/禁用仅差标签后缀。
+- 全量脚本退出码 0，134 tests、134 pass、0 fail，含上游新增 4 项和本次新增 1 项。构建通过。
+- 上游已实现事务与处理器优先级，本模块后续沿用其契约；修改事件空 nodeIds 及代码装配 manifest 校验仍需框架补足。
+- 文档与 PR 草稿已改为当前集成状态；未推送、未创建 PR。
+
 ### 阶段 1：box 类型标签（2026-12-14）
 
 - 工作分支：`feat/box-type-label`，基线仍为 `51f9bb2`；准备材料已单独提交为 75ea2d0。

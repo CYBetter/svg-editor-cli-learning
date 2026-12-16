@@ -10,9 +10,10 @@
 npm run build
 node --test dist/tests/attr-tree/BoxTypeLabel.test.js
 node --test dist/tests/attr-tree/BoxTypeLabelLoading.test.js
+node --test dist/tests/attr-tree/BoxTypeLabelCli.test.js
 ```
 
-第一个文件是独立插件测试，只依赖 core 接口与测试替身；第二个文件验证真实宿主加载和 manifest，包含代码、配置和禁用路径。全量测试可运行 `scripts/test-local.ps1`。
+第一个文件是独立插件测试，只依赖 core 接口与测试替身；第二个文件验证真实宿主加载和 manifest，包含代码、配置和禁用路径。第三个文件启动真实 CLI 子进程，用独立图形替身验证嵌套 box 的树标签和双装配/禁用输出一致性。全量测试可运行 `scripts/test-local.ps1`。
 
 ## 装配方式
 
@@ -26,6 +27,6 @@ node --test dist/tests/attr-tree/BoxTypeLabelLoading.test.js
 
 先构建，再加载。main 指向 dist 内的编译文件；将 enabled 设置为 false 可完全跳过本插件。选项暂不使用。
 
-目前旧 CLI 还没有连接注册表中的装饰器，直接运行 tree 不会因此自动出现标签。加载验证不等于 CLI 完成验收。
+上游 28edfe4 已接通注册表中的装饰器。配置启用本插件并同时提供 box 图形后，tree 会追加标签。本插件不负责创建 box；测试采用独立提供者替身，不依赖组员尚未提交的图形实现。
 
 设计决策：`doc/adr/attr-tree-001-box-type-label.md`。宿主需保证公开 box 标记、逐行调用、空格拼接和稳定注册顺序；后续 modified-star 与本插件分包独立注册。
