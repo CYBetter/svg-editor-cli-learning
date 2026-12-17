@@ -1,0 +1,1176 @@
+{
+  "generatedFrom": {
+    "baseRef": "final",
+    "targetRef": "HEAD"
+  },
+  "base": {
+    "ref": "final",
+    "commit": "70cc370",
+    "summary": {
+      "core": {
+        "files": 45,
+        "totalLines": 1925,
+        "nonEmptyLines": 1660,
+        "cyclomatic": 515
+      },
+      "host": {
+        "files": 1,
+        "totalLines": 18,
+        "nonEmptyLines": 15,
+        "cyclomatic": 3
+      },
+      "plugins": {
+        "files": 0,
+        "totalLines": 0,
+        "nonEmptyLines": 0,
+        "cyclomatic": 0
+      },
+      "cliTotal": {
+        "files": 46,
+        "totalLines": 1943,
+        "nonEmptyLines": 1675,
+        "cyclomatic": 518
+      },
+      "vscode": {
+        "files": 0,
+        "totalLines": 0,
+        "nonEmptyLines": 0,
+        "cyclomatic": 0
+      }
+    },
+    "details": {
+      "core": [
+        {
+          "file": "src/application/CommandToken.ts",
+          "totalLines": 6,
+          "nonEmptyLines": 5,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/DocumentReader.ts",
+          "totalLines": 6,
+          "nonEmptyLines": 4,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/DocumentSaver.ts",
+          "totalLines": 7,
+          "nonEmptyLines": 5,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/EditorSession.ts",
+          "totalLines": 111,
+          "nonEmptyLines": 97,
+          "functionCount": 12,
+          "decisionPoints": 8,
+          "cyclomatic": 20
+        },
+        {
+          "file": "src/application/HistoryEntry.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 12,
+          "functionCount": 4,
+          "decisionPoints": 0,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/LoadedDocument.ts",
+          "totalLines": 22,
+          "nonEmptyLines": 17,
+          "functionCount": 4,
+          "decisionPoints": 0,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/commands/AddToCommand.ts",
+          "totalLines": 19,
+          "nonEmptyLines": 15,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/BackCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/CanvasCommand.ts",
+          "totalLines": 21,
+          "nonEmptyLines": 17,
+          "functionCount": 2,
+          "decisionPoints": 3,
+          "cyclomatic": 5
+        },
+        {
+          "file": "src/application/commands/Command.ts",
+          "totalLines": 10,
+          "nonEmptyLines": 7,
+          "functionCount": 2,
+          "decisionPoints": 2,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/commands/CreateCommand.ts",
+          "totalLines": 32,
+          "nonEmptyLines": 28,
+          "functionCount": 2,
+          "decisionPoints": 4,
+          "cyclomatic": 6
+        },
+        {
+          "file": "src/application/commands/DeleteCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/EditCommand.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 3,
+          "decisionPoints": 0,
+          "cyclomatic": 3
+        },
+        {
+          "file": "src/application/commands/FrontCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/GroupCommand.ts",
+          "totalLines": 20,
+          "nonEmptyLines": 16,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/HelpCommand.ts",
+          "totalLines": 51,
+          "nonEmptyLines": 48,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/InitCommand.ts",
+          "totalLines": 20,
+          "nonEmptyLines": 16,
+          "functionCount": 2,
+          "decisionPoints": 2,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/commands/MoveCommand.ts",
+          "totalLines": 24,
+          "nonEmptyLines": 20,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/ReadCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/RedoCommand.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/SaveCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/ScaleCommand.ts",
+          "totalLines": 22,
+          "nonEmptyLines": 18,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/SetCommand.ts",
+          "totalLines": 22,
+          "nonEmptyLines": 18,
+          "functionCount": 2,
+          "decisionPoints": 1,
+          "cyclomatic": 3
+        },
+        {
+          "file": "src/application/commands/ShowCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/TreeCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/UndoCommand.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/UngroupCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/cli/CliApp.ts",
+          "totalLines": 28,
+          "nonEmptyLines": 25,
+          "functionCount": 2,
+          "decisionPoints": 7,
+          "cyclomatic": 9
+        },
+        {
+          "file": "src/cli/CommandDispatcher.ts",
+          "totalLines": 44,
+          "nonEmptyLines": 41,
+          "functionCount": 2,
+          "decisionPoints": 2,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/cli/CommandTokenizer.ts",
+          "totalLines": 52,
+          "nonEmptyLines": 49,
+          "functionCount": 3,
+          "decisionPoints": 12,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/domain/CircleShape.ts",
+          "totalLines": 63,
+          "nonEmptyLines": 54,
+          "functionCount": 11,
+          "decisionPoints": 4,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/domain/DrawingWriter.ts",
+          "totalLines": 11,
+          "nonEmptyLines": 10,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/domain/EllipseShape.ts",
+          "totalLines": 63,
+          "nonEmptyLines": 54,
+          "functionCount": 11,
+          "decisionPoints": 7,
+          "cyclomatic": 18
+        },
+        {
+          "file": "src/domain/GroupShape.ts",
+          "totalLines": 77,
+          "nonEmptyLines": 64,
+          "functionCount": 20,
+          "decisionPoints": 8,
+          "cyclomatic": 28
+        },
+        {
+          "file": "src/domain/LineShape.ts",
+          "totalLines": 66,
+          "nonEmptyLines": 57,
+          "functionCount": 11,
+          "decisionPoints": 5,
+          "cyclomatic": 16
+        },
+        {
+          "file": "src/domain/Numeric.ts",
+          "totalLines": 26,
+          "nonEmptyLines": 22,
+          "functionCount": 4,
+          "decisionPoints": 4,
+          "cyclomatic": 8
+        },
+        {
+          "file": "src/domain/RectShape.ts",
+          "totalLines": 64,
+          "nonEmptyLines": 55,
+          "functionCount": 11,
+          "decisionPoints": 7,
+          "cyclomatic": 18
+        },
+        {
+          "file": "src/domain/Shape.ts",
+          "totalLines": 157,
+          "nonEmptyLines": 128,
+          "functionCount": 38,
+          "decisionPoints": 19,
+          "cyclomatic": 57
+        },
+        {
+          "file": "src/domain/ShapeFactory.ts",
+          "totalLines": 77,
+          "nonEmptyLines": 73,
+          "functionCount": 3,
+          "decisionPoints": 16,
+          "cyclomatic": 19
+        },
+        {
+          "file": "src/domain/SvgDocument.ts",
+          "totalLines": 242,
+          "nonEmptyLines": 218,
+          "functionCount": 33,
+          "decisionPoints": 59,
+          "cyclomatic": 92
+        },
+        {
+          "file": "src/domain/TextShape.ts",
+          "totalLines": 64,
+          "nonEmptyLines": 53,
+          "functionCount": 14,
+          "decisionPoints": 3,
+          "cyclomatic": 17
+        },
+        {
+          "file": "src/infrastructure/SvgFileStore.ts",
+          "totalLines": 67,
+          "nonEmptyLines": 62,
+          "functionCount": 4,
+          "decisionPoints": 11,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/infrastructure/SvgReader.ts",
+          "totalLines": 142,
+          "nonEmptyLines": 133,
+          "functionCount": 16,
+          "decisionPoints": 42,
+          "cyclomatic": 58
+        },
+        {
+          "file": "src/infrastructure/SvgWriter.ts",
+          "totalLines": 57,
+          "nonEmptyLines": 52,
+          "functionCount": 8,
+          "decisionPoints": 19,
+          "cyclomatic": 27
+        },
+        {
+          "file": "src/infrastructure/XmlElement.ts",
+          "totalLines": 38,
+          "nonEmptyLines": 32,
+          "functionCount": 10,
+          "decisionPoints": 2,
+          "cyclomatic": 12
+        }
+      ],
+      "host": [
+        {
+          "file": "src/Main.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 15,
+          "functionCount": 2,
+          "decisionPoints": 1,
+          "cyclomatic": 3
+        }
+      ],
+      "plugins": [],
+      "vscode": []
+    }
+  },
+  "target": {
+    "ref": "HEAD",
+    "commit": "8fde6ff",
+    "summary": {
+      "core": {
+        "files": 53,
+        "totalLines": 2483,
+        "nonEmptyLines": 2147,
+        "cyclomatic": 651
+      },
+      "host": {
+        "files": 4,
+        "totalLines": 365,
+        "nonEmptyLines": 321,
+        "cyclomatic": 85
+      },
+      "plugins": {
+        "files": 17,
+        "totalLines": 578,
+        "nonEmptyLines": 494,
+        "cyclomatic": 111
+      },
+      "cliTotal": {
+        "files": 74,
+        "totalLines": 3426,
+        "nonEmptyLines": 2962,
+        "cyclomatic": 847
+      },
+      "vscode": {
+        "files": 15,
+        "totalLines": 893,
+        "nonEmptyLines": 811,
+        "cyclomatic": 148
+      }
+    },
+    "details": {
+      "core": [
+        {
+          "file": "packages/core/extension-points/attribute-handler.ts",
+          "totalLines": 19,
+          "nonEmptyLines": 16,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/core/extension-points/command.ts",
+          "totalLines": 20,
+          "nonEmptyLines": 17,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/core/extension-points/shape-provider.ts",
+          "totalLines": 19,
+          "nonEmptyLines": 16,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/core/extension-points/tree-decorator.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 15,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/core/index.ts",
+          "totalLines": 7,
+          "nonEmptyLines": 6,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/core/model/shape.ts",
+          "totalLines": 26,
+          "nonEmptyLines": 24,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/core/plugin-context.ts",
+          "totalLines": 39,
+          "nonEmptyLines": 34,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/CommandToken.ts",
+          "totalLines": 6,
+          "nonEmptyLines": 5,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/DocumentReader.ts",
+          "totalLines": 6,
+          "nonEmptyLines": 4,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/DocumentSaver.ts",
+          "totalLines": 7,
+          "nonEmptyLines": 5,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/application/EditorSession.ts",
+          "totalLines": 143,
+          "nonEmptyLines": 126,
+          "functionCount": 15,
+          "decisionPoints": 11,
+          "cyclomatic": 26
+        },
+        {
+          "file": "src/application/HistoryEntry.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 12,
+          "functionCount": 4,
+          "decisionPoints": 0,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/LoadedDocument.ts",
+          "totalLines": 22,
+          "nonEmptyLines": 17,
+          "functionCount": 4,
+          "decisionPoints": 0,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/commands/AddToCommand.ts",
+          "totalLines": 19,
+          "nonEmptyLines": 15,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/BackCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/CanvasCommand.ts",
+          "totalLines": 21,
+          "nonEmptyLines": 17,
+          "functionCount": 2,
+          "decisionPoints": 3,
+          "cyclomatic": 5
+        },
+        {
+          "file": "src/application/commands/Command.ts",
+          "totalLines": 10,
+          "nonEmptyLines": 7,
+          "functionCount": 2,
+          "decisionPoints": 2,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/commands/CreateCommand.ts",
+          "totalLines": 33,
+          "nonEmptyLines": 29,
+          "functionCount": 2,
+          "decisionPoints": 4,
+          "cyclomatic": 6
+        },
+        {
+          "file": "src/application/commands/DeleteCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/EditCommand.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 3,
+          "decisionPoints": 0,
+          "cyclomatic": 3
+        },
+        {
+          "file": "src/application/commands/FrontCommand.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/GroupCommand.ts",
+          "totalLines": 20,
+          "nonEmptyLines": 16,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/HelpCommand.ts",
+          "totalLines": 60,
+          "nonEmptyLines": 57,
+          "functionCount": 4,
+          "decisionPoints": 2,
+          "cyclomatic": 6
+        },
+        {
+          "file": "src/application/commands/InitCommand.ts",
+          "totalLines": 20,
+          "nonEmptyLines": 16,
+          "functionCount": 2,
+          "decisionPoints": 2,
+          "cyclomatic": 4
+        },
+        {
+          "file": "src/application/commands/MoveCommand.ts",
+          "totalLines": 24,
+          "nonEmptyLines": 20,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/ReadCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/RedoCommand.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/SaveCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/ScaleCommand.ts",
+          "totalLines": 22,
+          "nonEmptyLines": 18,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/SetCommand.ts",
+          "totalLines": 46,
+          "nonEmptyLines": 40,
+          "functionCount": 6,
+          "decisionPoints": 9,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/application/commands/ShowCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/TreeCommand.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 13,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/UndoCommand.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/application/commands/UngroupCommand.ts",
+          "totalLines": 19,
+          "nonEmptyLines": 15,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "src/cli/CliApp.ts",
+          "totalLines": 28,
+          "nonEmptyLines": 25,
+          "functionCount": 2,
+          "decisionPoints": 7,
+          "cyclomatic": 9
+        },
+        {
+          "file": "src/cli/CommandDispatcher.ts",
+          "totalLines": 82,
+          "nonEmptyLines": 76,
+          "functionCount": 8,
+          "decisionPoints": 4,
+          "cyclomatic": 12
+        },
+        {
+          "file": "src/cli/CommandTokenizer.ts",
+          "totalLines": 52,
+          "nonEmptyLines": 49,
+          "functionCount": 3,
+          "decisionPoints": 12,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/domain/CircleShape.ts",
+          "totalLines": 63,
+          "nonEmptyLines": 54,
+          "functionCount": 11,
+          "decisionPoints": 4,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/domain/DrawingWriter.ts",
+          "totalLines": 11,
+          "nonEmptyLines": 10,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "src/domain/EllipseShape.ts",
+          "totalLines": 63,
+          "nonEmptyLines": 54,
+          "functionCount": 11,
+          "decisionPoints": 7,
+          "cyclomatic": 18
+        },
+        {
+          "file": "src/domain/GroupShape.ts",
+          "totalLines": 92,
+          "nonEmptyLines": 76,
+          "functionCount": 23,
+          "decisionPoints": 10,
+          "cyclomatic": 33
+        },
+        {
+          "file": "src/domain/LineShape.ts",
+          "totalLines": 66,
+          "nonEmptyLines": 57,
+          "functionCount": 11,
+          "decisionPoints": 5,
+          "cyclomatic": 16
+        },
+        {
+          "file": "src/domain/Numeric.ts",
+          "totalLines": 26,
+          "nonEmptyLines": 22,
+          "functionCount": 4,
+          "decisionPoints": 4,
+          "cyclomatic": 8
+        },
+        {
+          "file": "src/domain/RectShape.ts",
+          "totalLines": 64,
+          "nonEmptyLines": 55,
+          "functionCount": 11,
+          "decisionPoints": 7,
+          "cyclomatic": 18
+        },
+        {
+          "file": "src/domain/Shape.ts",
+          "totalLines": 168,
+          "nonEmptyLines": 137,
+          "functionCount": 41,
+          "decisionPoints": 21,
+          "cyclomatic": 62
+        },
+        {
+          "file": "src/domain/ShapeFactory.ts",
+          "totalLines": 175,
+          "nonEmptyLines": 165,
+          "functionCount": 11,
+          "decisionPoints": 46,
+          "cyclomatic": 57
+        },
+        {
+          "file": "src/domain/ShapeNodeAdapter.ts",
+          "totalLines": 144,
+          "nonEmptyLines": 113,
+          "functionCount": 31,
+          "decisionPoints": 3,
+          "cyclomatic": 34
+        },
+        {
+          "file": "src/domain/SvgDocument.ts",
+          "totalLines": 279,
+          "nonEmptyLines": 254,
+          "functionCount": 39,
+          "decisionPoints": 70,
+          "cyclomatic": 109
+        },
+        {
+          "file": "src/domain/TextShape.ts",
+          "totalLines": 64,
+          "nonEmptyLines": 53,
+          "functionCount": 14,
+          "decisionPoints": 3,
+          "cyclomatic": 17
+        },
+        {
+          "file": "src/infrastructure/SvgFileStore.ts",
+          "totalLines": 67,
+          "nonEmptyLines": 62,
+          "functionCount": 4,
+          "decisionPoints": 11,
+          "cyclomatic": 15
+        },
+        {
+          "file": "src/infrastructure/SvgReader.ts",
+          "totalLines": 142,
+          "nonEmptyLines": 133,
+          "functionCount": 16,
+          "decisionPoints": 42,
+          "cyclomatic": 58
+        },
+        {
+          "file": "src/infrastructure/SvgWriter.ts",
+          "totalLines": 57,
+          "nonEmptyLines": 52,
+          "functionCount": 8,
+          "decisionPoints": 19,
+          "cyclomatic": 27
+        },
+        {
+          "file": "src/infrastructure/XmlElement.ts",
+          "totalLines": 38,
+          "nonEmptyLines": 32,
+          "functionCount": 10,
+          "decisionPoints": 2,
+          "cyclomatic": 12
+        }
+      ],
+      "host": [
+        {
+          "file": "packages/host/bootstrap.ts",
+          "totalLines": 28,
+          "nonEmptyLines": 25,
+          "functionCount": 2,
+          "decisionPoints": 2,
+          "cyclomatic": 4
+        },
+        {
+          "file": "packages/host/loader.ts",
+          "totalLines": 177,
+          "nonEmptyLines": 158,
+          "functionCount": 4,
+          "decisionPoints": 45,
+          "cyclomatic": 49
+        },
+        {
+          "file": "packages/host/registry.ts",
+          "totalLines": 114,
+          "nonEmptyLines": 98,
+          "functionCount": 15,
+          "decisionPoints": 6,
+          "cyclomatic": 21
+        },
+        {
+          "file": "src/Main.ts",
+          "totalLines": 46,
+          "nonEmptyLines": 40,
+          "functionCount": 6,
+          "decisionPoints": 5,
+          "cyclomatic": 11
+        }
+      ],
+      "plugins": [
+        {
+          "file": "packages/plugins/plugin-attr-tree-stub/box-attributes/BoxAttributeHandler.ts",
+          "totalLines": 49,
+          "nonEmptyLines": 40,
+          "functionCount": 6,
+          "decisionPoints": 12,
+          "cyclomatic": 18
+        },
+        {
+          "file": "packages/plugins/plugin-attr-tree-stub/box-attributes/index.ts",
+          "totalLines": 13,
+          "nonEmptyLines": 10,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/plugins/plugin-attr-tree-stub/box-type-label/BoxTypeLabelDecorator.ts",
+          "totalLines": 13,
+          "nonEmptyLines": 10,
+          "functionCount": 1,
+          "decisionPoints": 3,
+          "cyclomatic": 4
+        },
+        {
+          "file": "packages/plugins/plugin-attr-tree-stub/box-type-label/index.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/plugins/plugin-attr-tree-stub/modified-star/ModifiedStarDecorator.ts",
+          "totalLines": 29,
+          "nonEmptyLines": 25,
+          "functionCount": 2,
+          "decisionPoints": 7,
+          "cyclomatic": 9
+        },
+        {
+          "file": "packages/plugins/plugin-attr-tree-stub/modified-star/index.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/plugins/plugin-command-dir/DirCommand.ts",
+          "totalLines": 64,
+          "nonEmptyLines": 55,
+          "functionCount": 3,
+          "decisionPoints": 9,
+          "cyclomatic": 12
+        },
+        {
+          "file": "packages/plugins/plugin-command-dir/DirectoryEntry.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 14,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "packages/plugins/plugin-command-dir/DirectoryReader.ts",
+          "totalLines": 13,
+          "nonEmptyLines": 11,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/plugins/plugin-command-dir/NodeFileSystemDirectoryReader.ts",
+          "totalLines": 35,
+          "nonEmptyLines": 32,
+          "functionCount": 4,
+          "decisionPoints": 5,
+          "cyclomatic": 9
+        },
+        {
+          "file": "packages/plugins/plugin-command-dir/index.ts",
+          "totalLines": 14,
+          "nonEmptyLines": 11,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/plugins/plugin-command-stats/StatsCommand.ts",
+          "totalLines": 55,
+          "nonEmptyLines": 47,
+          "functionCount": 3,
+          "decisionPoints": 7,
+          "cyclomatic": 10
+        },
+        {
+          "file": "packages/plugins/plugin-command-stats/index.ts",
+          "totalLines": 12,
+          "nonEmptyLines": 9,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "packages/plugins/plugin-commands-stub/index.ts",
+          "totalLines": 18,
+          "nonEmptyLines": 15,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "packages/plugins/plugin-shapes-stub/index.ts",
+          "totalLines": 11,
+          "nonEmptyLines": 8,
+          "functionCount": 1,
+          "decisionPoints": 1,
+          "cyclomatic": 2
+        },
+        {
+          "file": "packages/plugins/plugin-shapes-stub/providers.ts",
+          "totalLines": 157,
+          "nonEmptyLines": 146,
+          "functionCount": 11,
+          "decisionPoints": 16,
+          "cyclomatic": 27
+        },
+        {
+          "file": "packages/plugins/plugin-shapes-stub/svg-node.ts",
+          "totalLines": 53,
+          "nonEmptyLines": 43,
+          "functionCount": 8,
+          "decisionPoints": 2,
+          "cyclomatic": 10
+        }
+      ],
+      "vscode": [
+        {
+          "file": "vscode-extension/src/explorer/SvgDecorationProvider.ts",
+          "totalLines": 33,
+          "nonEmptyLines": 29,
+          "functionCount": 1,
+          "decisionPoints": 6,
+          "cyclomatic": 7
+        },
+        {
+          "file": "vscode-extension/src/extension.ts",
+          "totalLines": 14,
+          "nonEmptyLines": 12,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "vscode-extension/src/outline/SvgNode.ts",
+          "totalLines": 13,
+          "nonEmptyLines": 12,
+          "functionCount": 0,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "vscode-extension/src/outline/SvgParser.ts",
+          "totalLines": 187,
+          "nonEmptyLines": 169,
+          "functionCount": 14,
+          "decisionPoints": 31,
+          "cyclomatic": 45
+        },
+        {
+          "file": "vscode-extension/src/outline/SvgSymbolProvider.ts",
+          "totalLines": 53,
+          "nonEmptyLines": 48,
+          "functionCount": 4,
+          "decisionPoints": 8,
+          "cyclomatic": 12
+        },
+        {
+          "file": "vscode-extension/test/integration/activation.test.ts",
+          "totalLines": 23,
+          "nonEmptyLines": 20,
+          "functionCount": 1,
+          "decisionPoints": 2,
+          "cyclomatic": 3
+        },
+        {
+          "file": "vscode-extension/test/integration/decoration.test.ts",
+          "totalLines": 29,
+          "nonEmptyLines": 27,
+          "functionCount": 2,
+          "decisionPoints": 0,
+          "cyclomatic": 2
+        },
+        {
+          "file": "vscode-extension/test/integration/outline.test.ts",
+          "totalLines": 67,
+          "nonEmptyLines": 62,
+          "functionCount": 5,
+          "decisionPoints": 2,
+          "cyclomatic": 7
+        },
+        {
+          "file": "vscode-extension/test/integration/outlineEdits.test.ts",
+          "totalLines": 55,
+          "nonEmptyLines": 49,
+          "functionCount": 8,
+          "decisionPoints": 1,
+          "cyclomatic": 9
+        },
+        {
+          "file": "vscode-extension/test/integration/outlineRecovery.test.ts",
+          "totalLines": 80,
+          "nonEmptyLines": 74,
+          "functionCount": 10,
+          "decisionPoints": 2,
+          "cyclomatic": 12
+        },
+        {
+          "file": "vscode-extension/test/integration/ranges.test.ts",
+          "totalLines": 45,
+          "nonEmptyLines": 41,
+          "functionCount": 3,
+          "decisionPoints": 0,
+          "cyclomatic": 3
+        },
+        {
+          "file": "vscode-extension/test/integration/run.ts",
+          "totalLines": 15,
+          "nonEmptyLines": 12,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "vscode-extension/test/integration/suite.ts",
+          "totalLines": 17,
+          "nonEmptyLines": 15,
+          "functionCount": 1,
+          "decisionPoints": 0,
+          "cyclomatic": 1
+        },
+        {
+          "file": "vscode-extension/test/integration/temporaryEditor.ts",
+          "totalLines": 26,
+          "nonEmptyLines": 24,
+          "functionCount": 1,
+          "decisionPoints": 1,
+          "cyclomatic": 2
+        },
+        {
+          "file": "vscode-extension/test/unit/SvgParser.test.ts",
+          "totalLines": 236,
+          "nonEmptyLines": 217,
+          "functionCount": 34,
+          "decisionPoints": 8,
+          "cyclomatic": 42
+        }
+      ]
+    }
+  }
+}

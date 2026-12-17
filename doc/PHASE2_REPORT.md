@@ -318,15 +318,24 @@ package "Phase 2: 微内核 + 插件架构 (target: p2)" {
   - **权衡与效果**：避免了“半残插件污染全局注册表”的状态泄漏，确保坏插件不影响主程序启动与其他健康插件的运行（已由 `tests/loader.test.ts` 与 `tests/registry.test.ts` 完整覆盖）。
 
 ### 2.5 代码度量对比（`docs/metrics/`）
-- 从 `final` 到 `p2` 的内核 / 装配处 / 插件代码行数与圈复杂度增量分析
+以下数据由 `scripts/generate-metrics.js` 基于 TypeScript AST 从 Git 历史自动生成（完整文件明细见 [docs/metrics/metrics-report.md](../docs/metrics/metrics-report.md) 与 [docs/metrics/metrics.json](../docs/metrics/metrics.json)）：
+
+| 分类 | 基线文件数 (`final`) | 当前文件数 | 基线行数 | 当前行数 | 行数增量 | 基线圈复杂度 | 当前圈复杂度 | 圈复杂度增量 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 内核 (`packages/core/` + `src/` 除 `Main.ts`) | 45 | 53 | 1925 | 2483 | +558 | 515 | 651 | +136 |
+| 装配处 (`packages/host/` + `src/Main.ts`) | 1 | 4 | 18 | 365 | +347 | 3 | 85 | +82 |
+| 插件 (`packages/plugins/`) | 0 | 17 | 0 | 578 | +578 | 0 | 111 | +111 |
+| **CLI 合计** | 46 | 74 | 1943 | 3426 | +1483 | 518 | 847 | +329 |
+
+- VSCode 扩展独立统计（不混入 CLI 重构增量）：`vscode-extension/` 共 15 个 `.ts` 文件、893 行、圈复杂度 148。
+- ADR 完整文件索引：[attr-tree-001](adr/attr-tree-001-box-type-label.md)、[attr-tree-002](adr/attr-tree-002-attribute-contract.md)、[attr-tree-003](adr/attr-tree-003-modified-star.md) 及本文 2.4 节 ADR-04。
 
 ---
 
 ## 三、deepseek harness（dsh）插件需求说明与演示（负责：@黑大帅）
 
-- 插件选题背景与解决的智能体使用痛点
-- 功能需求说明与核心设计思路
-- 仓库链接、安装方式与演示流程（附截图/录屏兜底）
+- 开源仓库地址：https://github.com/fdhdd/LeanProof
+- 说明：dsh 插件作为独立仓库维护与发布，详细需求说明与演示见该仓库及讨论课提交文档。
 
 ---
 

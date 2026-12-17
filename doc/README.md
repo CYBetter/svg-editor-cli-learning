@@ -1,447 +1,353 @@
-# 架构方案
+# Lab1 Phase 2 讨论课与架构分析文档（协作草稿）
 
-## 项目与提交信息
+> **提交截止时间**：12 月 18 日上午。讨论课以问答为主，重点关注**设计与架构分析**，而非仅展示 AI 生成的功能。请各模块负责人于 12 月 16 日晚前完成各自章节填充，最终合并至 `doc/README.md`。
 
-**项目名称：Lab1 Phase 1 — SVG 命令行编辑器（TypeScript）**
+---
 
-**Git 仓库地址：[https://github.com/CYBetter/svg-editor-cli-learning](https://github.com/CYBetter/svg-editor-cli-learning)**
+## 一、VSCode 插件的设计模式与扩展方法（负责：VSCode 同学）
 
-- 最终版本：[final 标签](https://github.com/CYBetter/svg-editor-cli-learning/tree/final)。
-- 开发记录：[分步提交历史](https://github.com/CYBetter/svg-editor-cli-learning/commits/main/)。
-- 本文在仓库中的位置为 `doc/README.md`，包含课设要求的架构方案、过程记录、一致性自查、质量保证手段四节。向课程平台上传时只需提交本文件，文件名保持 `README.md`；代码、测试、示例及 Git 历史通过上面的仓库地址查看。
-- 仓库访问：当前为公开仓库，教师无需登录或单独授权即可查看代码、提交历史和 final 版本的提交文档。
+### 1.1 功能与演示
 
-从仓库复现（Node.js 18.17 或更新版本，npm）：
+[SVG Lens](../vscode-extension/) 独立运行于 VS Code 扩展宿主中，提供资源管理器文件标记和原生大纲导航。扩展使用自己的依赖和构建配置，不需要启动 CLI。
 
-```text
-git clone https://github.com/CYBetter/svg-editor-cli-learning.git
-cd svg-editor-cli-learning
-git checkout final
+#### 安装与启动
+
+| 工具 | 版本要求 |
+|---|---|
+| Node.js | 22 或更高版本（仅扩展构建和测试） |
+| VS Code 桌面版 | 1.96.0 及以上的 1.x 版本 |
+
+克隆小组仓库后，在仓库根目录依次执行以下命令。
+
+```sh
+cd vscode-extension
 npm ci
-npm test
-npm run cli
+npm run compile
+npm run package
 ```
 
-截至 2026-10-30，本地严格编译与 118 组测试通过；正式 19 条命令、六类图形及课设两段会话已验证。读取支持范围见下文，不表示兼容任意 SVG。课程截止时间未提供，无法据此判断是否按时提交；用户未反馈的手动体验不代写为完成。
+打包完成后，在 VS Code 的“扩展”视图中点击右上角的“…”菜单，选择“从 VSIX 安装…”，选中生成的 `vscode-extension/svg-lens-0.1.0.vsix`。安装完成后，打开 [vscode-extension/examples](../vscode-extension/examples/) 文件夹，扩展自动激活。
 
-## 交付范围
+#### A.1 SVG 文件标记
 
-第一轮实现 init、create rect、tree（含 tree id）、move；第二轮增加 circle；第三轮增加 ellipse、line、text。
-第四轮增加 g 容器、create ... in、嵌套 tree 和整组 move；第五轮增加 scale、set、show。
-第六轮增加 delete、front、back；第七轮增加 group、addto、ungroup；第八轮增加 undo/redo 与 init 历史边界。
-第九轮增加 help、canvas 查询/修改与对应历史边界；第十轮增加 save；第十一轮增加 read、补 ID、读入路径及对应历史边界。
-第十二轮完成课设第 6 节与第 6.1 节版本 A 的综合验收、架构复核和交付文档。
-Phase 1 在下述明确支持范围内实现完成；最终提交用 final tag 标记。AI 验收结果与用户尚未反馈的手动体验分开记录。
+资源管理器在 `flow.svg` 右侧显示 `[]`，同级的普通文件 `notes.txt` 和目录 `folder.svg` 均无标记。文件名和内容保持不变。
 
-## 模块职责与依赖
+![SVG 文件标记与目录、普通文件对照](images/vscode/explorer.png)
 
-| 目录 | 职责 | 允许依赖 |
-| --- | --- | --- |
-| src/domain | Shape、五类叶子、GroupShape、SvgDocument；封装几何行为、对象树、唯一 id 和查找；DrawingWriter 定义输出行为契约 | 本模块、语言标准库 |
-| src/application | 当前文档会话、Command/EditCommand、HistoryEntry；管理编辑、历史及读入路径，DocumentSaver/DocumentReader 定义读写端口，LoadedDocument 封装导入结果 | domain、本模块 |
-| src/infrastructure | SvgWriter/SvgReader 转换 XML；XmlElement 封装临时解析树；SvgFileStore 处理 UTF-8 文件读写与目标替换 | domain、application、本模块、Node 标准库、saxes |
-| src/cli | 分词、唯一命令分派入口、终端读写和错误显示 | application、本模块、Node 终端标准库 |
-| src/Main.ts | 组装并启动应用，注入具体读写实现 | cli、application、infrastructure |
+#### A.2 SVG 大纲
 
-领域层不读终端、不写 console、不访问文件；应用层依赖读写端口，不依赖基础设施。命令只调用对象行为，不直接改坐标。
-初期把文本描述方法放在模型中，减少学习入口；树和显示复杂后评估提取 presentation。
+用文本编辑器打开 [flow.svg](../vscode-extension/examples/flow.svg)。若默认显示图形预览，右键单击编辑器标签，选择“重新打开编辑器方式 → 文本编辑器”。在资源管理器下方展开“大纲”，按位置排序，即可看到与源码顺序一致的 8 个节点。
+
+```text
+svg
+└── g#flow
+    ├── rect#start
+    ├── g#caption
+    │   └── text
+    ├── path
+    ├── rect#end
+    └── text
+```
+
+**大纲与定位。** 点击 `g#caption` 后，编辑器定位到第 4 行。分组内的文本元素没有 ID，因此只显示 `text`。点击同名的 `rect#start` 和 `rect#end` 则分别定位到第 3 行和第 8 行。
+
+![大纲中选中的分组与第 4 行源码对应](images/vscode/outline.png)
+
+**编辑时更新。** 将第 8 行的属性名 `id` 暂时改为 `i` 后，元素失去了 ID。文件尚未保存，大纲中的 `rect#end` 已更新为 `rect`。
+
+![未保存编辑后矩形节点名称发生变化](images/vscode/editing.png)
+
+**XML 不完整时的恢复。** 将根元素结束标签截断为 `</s` 后，大纲暂时清空。补全结束标签后，扩展重新解析当前文档并恢复大纲，无需重启。
+
+![结束标签不完整时大纲暂时清空](images/vscode/incomplete.png)
+
+**测试。** 在 `vscode-extension/` 下执行 `npm test`。单元测试覆盖嵌套分组、无 ID 元素、源码范围和不完整输入。宿主测试在临时文件中验证未保存改名、插入空行、闭合标签缺失及修复，并用内容相同的 `.svg` 和 `.xml` 核对大纲的作用范围。
+
+### 1.2 职责边界与注册回调流程
+
+#### 1. 各自的职责
+
+**VS Code 负责管理插件和用户界面。** 作为宿主，VS Code 提供资源管理器、文本编辑器和大纲视图。它负责加载插件，在需要显示文件标记或更新大纲时调用插件，并根据返回的结果绘制界面、处理点击和跳转。
+
+**插件负责判断哪些文件需要标记，以及如何把 SVG 源码组织成大纲。** 插件通过两个对象分别完成这两项工作。
+
+| 插件对象 | 负责的工作 | 返回给 VS Code 的结果 |
+|---|---|---|
+| `SvgDecorationProvider` | 判断路径指向的是否为本地 SVG 文件，排除普通文件和目录 | 为 SVG 文件返回 `[]` 标记，其他情况返回 `undefined` |
+| `SvgSymbolProvider` | 解析当前文档，提取元素名称、嵌套关系和源码位置 | 返回由 `DocumentSymbol` 组成的树，每个节点都带有对应的跳转范围 |
+
+#### 2. 插件注册与 VS Code 调用的过程
+
+**第一步，VS Code 激活插件。** SVG Lens 在 `package.json` 中声明了激活事件 `onStartupFinished`。VS Code 启动完成后，加载扩展入口 `out/extension.js`，调用插件导出的 `activate(context)` 函数。此时用户还不需要打开 SVG 文件。
+
+**第二步，插件向 VS Code 注册功能。** 在 [`src/extension.ts`](../vscode-extension/src/extension.ts) 的 `activate` 函数中，插件创建两个提供器，并调用 VS Code 的注册接口。
+
+```ts
+export function activate(context: ExtensionContext): void {
+  context.subscriptions.push(
+    window.registerFileDecorationProvider(new SvgDecorationProvider()),
+    languages.registerDocumentSymbolProvider(
+      { scheme: 'file', pattern: '**/*.svg' },
+      new SvgSymbolProvider()
+    )
+  );
+}
+```
+
+`window.registerFileDecorationProvider` 告诉 VS Code 向哪个对象请求文件标记。`languages.registerDocumentSymbolProvider` 告诉 VS Code 向哪个对象请求大纲，并用 `file` 和 `**/*.svg` 将其作用范围限定为本地 SVG 文件。两个注册接口返回的对象都放入 `context.subscriptions`，插件停用时由 VS Code 统一注销。
+
+**第三步，VS Code 按需调用已注册的提供器。** 注册完成后，两项功能各自独立触发。
+
+- **显示文件标记时**，资源管理器请求显示 `flow.svg`，VS Code 调用 `provideFileDecoration(uri, token)`。插件检查文件后缀，再通过 `workspace.fs.stat(uri)` 确认它是文件，返回带有 `badge: '[]'` 的装饰信息。VS Code 将 `[]` 显示在文件名右侧。对于同样以 `.svg` 结尾的目录 `folder.svg`，插件返回 `undefined`，因此目录旁没有标记。
+- **生成或更新大纲时**，用户用文本编辑器打开或修改 `flow.svg`，VS Code 调用 `provideDocumentSymbols(document, token)`。插件通过 `document.getText()` 读取当前文本，用 `SvgParser.parse()` 生成元素树，再由 `toSymbol()` 递归转换为文档符号树。VS Code 根据 `children` 展示层级，点击节点时根据 `selectionRange` 定位源码。由于插件读取的是编辑器中的当前文本，未保存的修改也能反映在大纲中。
+
+### 1.3 文件装饰与 Decorator、Adaptor 模式
+
+#### 1. 文件装饰与 Decorator
+
+**文件装饰与 Decorator 的共同点是保留原有功能，同时增加新的显示效果。** 例如，启用 SVG Lens 后，资源管理器会在 `flow.svg` 右侧显示 `[]`。文件名和文件内容保持不变，用户仍然可以照常打开、移动或重命名文件。
+
+**两者的区别在于如何将新增功能与原有功能组合起来。** 经典装饰器将原组件包装在自己内部。调用方通过装饰器使用原组件的功能，装饰器可以在调用前后增加处理逻辑。VS Code 则由资源管理器负责显示文件项，插件通过单独的接口提供标记、颜色和提示文字。
+
+| 比较角度 | 经典 Decorator | VS Code 文件装饰 |
+|---|---|---|
+| 接口 | 装饰器和原组件实现同一接口，调用方可以用装饰器替代原组件 | 提供器实现 `FileDecorationProvider` 接口，只负责提供装饰信息，无法替代文件项 |
+| 对象组合 | 装饰器持有原组件的引用，也可以包装另一个装饰器 | VS Code 统一管理已注册的提供器，将它们返回的装饰信息与文件项组合显示 |
+| 调用关系 | 调用方先调用装饰器，装饰器再将同一操作转发给原组件 | VS Code 调用 `provideFileDecoration()` 获取装饰信息，提供器无需调用文件项的绘制方法 |
+
+#### 2. 文件装饰与 Adaptor
+
+**Adaptor 用于衔接调用方和已有对象之间不同的接口。** 在 VS Code 中，工作台负责显示文件项，扩展宿主负责运行插件。工作台内部的文件装饰服务和插件使用的公开接口，对获取装饰信息的方法及返回结果有不同的约定。
+
+| 比较内容 | 工作台内部接口 | 插件实现的公开接口 |
+|---|---|---|
+| 请求装饰信息的方法 | `provideDecorations()` | `provideFileDecoration()` |
+| 描述装饰信息的类型 | `IDecorationData` | `FileDecoration` |
+| 表示文件标记的字段 | `letter` | `badge` |
+| 表示装饰是否向父目录传播的字段 | `bubble` | `propagate` |
+
+**VS Code 负责在这两套接口之间转发请求并转换结果。** 以资源管理器显示 `flow.svg` 右侧的 `[]` 为例，整个过程分为三步。
+
+- **注册时**，插件调用 `window.registerFileDecorationProvider()` 注册提供器。[扩展宿主](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/api/common/extHostDecorations.ts)保存提供器实例，为它分配一个标识，并将标识传给工作台。
+- **请求标记时**，工作台的文件装饰服务调用内部提供器的 `provideDecorations()`。请求传到扩展宿主后，扩展宿主根据标识找到对应的插件对象，调用它的 `provideFileDecoration(uri, token)` 方法。
+- **返回结果时**，插件返回的 `FileDecoration` 中，`badge` 为 `'[]'`，`propagate` 为 `false`。[工作台](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/api/browser/mainThreadDecorations.ts)收到结果后，将这两个值分别填入 `letter` 和 `bubble` 字段。资源管理器据此在文件名旁显示 `[]`，父目录不显示该标记。
+
+**与经典对象适配器相比，VS Code 将适配工作分配给了工作台和扩展宿主。** 经典对象适配器通常持有被适配对象的引用，直接调用它的方法并转换结果。VS Code 的工作台和扩展宿主可以运行在不同进程，因此由扩展宿主持有插件对象，工作台通过注册标识和通信代理向它发起请求。两者都使调用方能够沿用自己的接口，区别在于对象由谁持有、请求如何传递。
+
+### 1.4 Phase 1 代码复用评估
+
+Phase 1 的命令行编辑器需要根据 ID 选中和修改图形，SVG Lens 则需要保留源码中实际存在的元素，并在用户点击大纲时定位到对应标签。以下以小组仓库的 [`final` 版本](https://github.com/CYBetter/svg-editor-cli-learning/tree/ba691535e6765a0bbc5f3bc67287af0df97b9b5f/src) 为基准。扩展没有直接引入 CLI 运行模块。
+
+| 评估对象 | Phase 1 中的相关代码 | 复用结论 |
+|---|---|---|
+| XML 解析 | `SvgReader.parse()`、`SaxesParser` | 可抽取事件驱动的建树逻辑，需要增加源码范围并分离编辑器专用的校验 |
+| 元素模型 | `XmlElement`、`ShapeFactory`、`SvgDocument` | 可沿用有序父子结构，直接使用图形模型会引入图形种类、属性和 ID 限制 |
+| 遍历与展示 | `XmlElement.walk()`、`SvgDocument.appendTreeRows()` | 可沿用先父后子的遍历顺序，需保留节点的层级和跳转范围 |
+
+#### 1. 解析代码的复用
+
+**Phase 1 能够识别大纲所需的元素层级。** `src/infrastructure/SvgReader.ts` 使用 `saxes` 解析 XML。收到开始标签事件时，解析器将新建的 `XmlElement` 加入父节点并压栈，遇到结束标签再出栈。对同一份 `flow.svg`，该步骤和 SVG Lens 都能读取全部 8 个元素。两者也都支持单引号属性。
+
+**支持源码跳转还需要记录每个元素的位置。** `XmlElement` 保存标签名、命名空间、属性、文本和子节点，没有保存源码偏移。SVG Lens 在 `SvgParser.readElement()` 中同步记录完整元素和开始标签名称的范围，分别用于生成 `range` 与 `selectionRange`，以区分第 3 行和第 8 行的两个矩形。
+
+#### 2. 模型代码的复用
+
+**XML 树和可编辑图形模型的约束不同。** 对比小组 `final` 的 `SvgReader.read()` 与扩展的 `SvgParser.parse()`，可以观察到以下差异。
+
+- **图形和属性限制。** 导入原始 `flow.svg` 时，Phase 1 在处理第一个矩形的 `rx` 属性时报告 `unknown attribute: rx`。另用仅含 `path` 的最小画布验证，`ShapeFactory` 会拒绝该图形类型。大纲只需识别标签、ID 和位置，可以完整显示这些元素。
+- **自动分配 ID。** 对可导入的无 ID 文本元素，Phase 1 会分配 `text1` 等 ID，便于命令引用。大纲保留原始 ID，未命名的元素只显示 `text`，避免用户在源码中查找并不存在的属性。
+
+因此，SVG Lens 借鉴 `XmlElement` 的有序子节点结构，用 `SvgNode` 保存标签名、可选 ID、子节点和源码位置，无需引入几何计算、编辑命令和全局 ID 索引。
+
+#### 3. 遍历代码的复用
+
+**两者访问节点的顺序相同。** `XmlElement.walk()` 利用栈按先父后子的顺序遍历元素。`TreeCommand.execute()` 调用 `SvgDocument.tree()`，后者通过 `appendTreeRows()` 递归访问图形并生成终端文本。
+
+**两者生成的结果不同。** 终端使用缩进和连接线表达层级，VS Code 需要带有源码范围的 `DocumentSymbol` 树。SVG Lens 通过 `SvgSymbolProvider.toSymbol()` 递归转换子节点，将 `text` 放入 `g#caption` 的 `children` 中，由 VS Code 负责展开、折叠和跳转。
+
+两个项目最适合共享的是带源码范围的 XML 节点树。命令行编辑器可在导入时校验图形并补齐 ID，扩展则直接从原始节点生成大纲。
+
+---
+
+## 二、SVG 编辑器（CLI 插件式重构）架构与设计分析（核心重点）
+
+### 2.1 模块划分与依赖关系（负责：@船长）
+
+#### 三层职责划分
+- **内核层（`packages/core/` + `src/domain/` + `src/application/` + `src/cli/` + `src/infrastructure/`）**：维护 SVG 组合模型、命令会话与历史栈（`EditorSession`）、XML 读写，以及四个扩展点接口与只读视图 `ExtensionRegistryView`。内核**只依赖接口**，绝不引用任何具体插件或加载器实现。
+- **宿主与装配层（`packages/host/` + `src/Main.ts`）**：组合根与动态加载器，负责维护 `PluginRegistry`（实现 `ExtensionRegistryView`）、解析 `plugins.config.json`、校验插件 `package.json` 的 `contributes` 清单并向内核注入注册表。
+- **插件层（`packages/plugins/*`）**：独立可测的扩展包，仅依赖 `packages/core/` 公开抽象与接口，严禁依赖 `packages/host/` 或 `src/` 内部实现（由 `scripts/check-isolation.js` 在 CI 自动拦截）。
+
+#### 重构前后模块依赖图（PlantUML）
 
 ```plantuml
 @startuml
-package cli
-package application
-package domain
-package infrastructure
-component Main
-Main --> cli
-Main --> application
-Main --> infrastructure
-cli --> application
-application --> domain
-infrastructure --> application
-infrastructure --> domain
+title Phase 1 (重构前) vs Phase 2 (插件化微内核重构后)
+
+package "Phase 1: 单体内核 (tag: final)" {
+  [CommandDispatcher] --> [19 内置命令]
+  [ShapeFactory] --> [6 内置图形类]
+  [SetCommand] --> [Shape 白名单]
+  [TreeCommand] --> [SvgDocument.tree]
+}
+
+package "Phase 2: 微内核 + 插件架构 (target: p2)" {
+  package "packages/core (稳定接口层)" {
+    interface ExtensionRegistryView
+    interface ShapeProvider
+    interface Command
+    interface TreeDecorator
+    interface AttributeHandler
+    interface SvgNode
+  }
+
+  package "src (内核实现)" {
+    [CommandDispatcher (P2)] --> ExtensionRegistryView
+    [ShapeFactory (P2)] --> ExtensionRegistryView
+    [SetCommand (P2)] --> ExtensionRegistryView
+    [TreeCommand / SvgDocument] --> ExtensionRegistryView
+    [EditorSession] --> ExtensionRegistryView
+  }
+
+  package "packages/host (装配与加载层)" {
+    [PluginRegistry] ..|> ExtensionRegistryView
+    [loader.ts (方式B)] --> [PluginRegistry]
+    [bootstrap.ts (方式A)] --> [PluginRegistry]
+    [Main.ts] --> [bootstrap.ts (方式A)]
+    [Main.ts] --> [loader.ts (方式B)]
+  }
+
+  package "packages/plugins (独立插件层)" {
+    [plugin-shapes (box)] ..|> ShapeProvider
+    [plugin-commands (stats/dir)] ..|> Command
+    [plugin-attr-tree] ..|> AttributeHandler
+    [plugin-attr-tree] ..|> TreeDecorator
+  }
+}
 @enduml
 ```
 
-## 设计模式
+#### 扩展点清单（逐项对应代码位置与契约）
 
-- Command（任务书要求）：所有具体命令实现相同 execute 契约，第十一轮新增 ReadCommand。十类编辑继承 EditCommand，经统一 execute 模板在会话副本上调用 apply；查询、文档操作和历史操作直接继承 Command。
-- 输出与依赖注入：DrawingWriter 是领域输出契约，Shape 通过多态方法提供自身属性与内容，组递归输出孩子；SvgWriter 通用生成 XML，没有增加按图形名分派。DocumentSaver 是应用保存端口，Main 注入 SvgFileStore；文件 API 留在基础设施层。
-- 快照与封装：HistoryEntry 私有保存编辑前后的独立文档，恢复时再复制；EditorSession 管理两栈，不访问私有几何字段。具体图形用多态 cloneGeometry 复制自身数据，Shape 统一复制样式，不增加类型名称分派。
-- 文档操作边界：init/canvas 准备好新文档后再替换；read 完成全部解析与校验后接收文档、读入路径和警告；save 在文件写入成功后清历史且保留文档实例。文档操作共用 clearHistory，查询只读。
-- 导入与工厂复用：ShapeFactory 的 CLI 与导入入口共用私有 createShape 内的六个分支；候选新对象使用 Shape.restoreSvg 和多态 restoreText 恢复属性。XmlElement 是有封装的临时解析树，不替代图形模型；导入中没有通过标签选择具体图形类的第三处分派。
-- 多态与封装：Shape 定义行为，RectShape/CircleShape/EllipseShape/LineShape/TextShape 各自实现几何变化；文档保存 Shape，MoveCommand 不判断图形类型。
-- Composite：GroupShape 与叶子均为 Shape；组递归准备孩子的移动/缩放，tree 通过统一的 getChildren 遍历。普通 g 的 set 只改变自身样式，不向孩子复制；delete 通过 Shape.walk 收集整棵子树，命令不判断图形类型。
-- 移动与缩放的准备与提交：Shape.move/scale 先校验参数，再调用受保护的 prepareMove/prepareScale。叶子计算新几何值，组汇总孩子的更新；全部准备成功才同步执行只赋值的回调。回调不保存为历史，不把此机制表述为所有编辑命令的通用事务。
-- 属性封装：Shape 私有样式集合统一管理 fill/stroke/stroke-width；各子类通过 setGeometryAttribute 校验自身白名单。单属性先校验再赋值；geometryAttributes 返回展示用快照，字段仍是私有状态。
-- 树与索引一致性：删除由 SvgDocument 先定位父级、收集子树，再从父级摘离并清理所有后代 ID；重排只改同级列表。可能失败的查找与归属检查在修改之前完成。
-- 多父级编辑：group/addTo/ungroup 在文档内部建立局部孩子列表替换计划；applyStructure 验证新树并统一提交。单次领域操作内部保留既有对象身份；会话外层则使用完整文档副本。两者职责不同，局部列表计划不当作撤销快照。
-- 仅两处名称分派：CommandDispatcher（命令名 → 命令类）与 ShapeFactory（类型名 → 图形类）。两处均标注待重构为注册入口；本轮不制作动态插件框架。
+| 接口名 | 职责 | 内核调用位置（文件名与函数名） | 已有实现 | 禁用可选扩展时行为 | 违约报错 / 保护机制 |
+|---|---|---|---|---|---|
+| `ShapeProvider` | 定义新图形类型的创建、复合结构物化、`data-kind` 识别与 `ungroup` 保护 | `src/domain/ShapeFactory.ts` → `ShapeFactory.create()`；`src/domain/SvgDocument.ts` → `SvgDocument.ungroup()` | 内置 6 种图形（默认注册）；`box`（插件接入） | 仅启用 Phase 1 内置 6 种图形，`create box` 报 `unknown shape type: box (is the plugin loaded?)` | 未知 `tagName` 抛 `unknown shape type`；全局 id 冲突由 `SvgDocument.add()` 整棵子树拦截；`allowUngroup() === false` 抛 `cannot ungroup composite shape: <id>` |
+| `Command` | 注册新的 CLI 命令（名称、用法、帮助文案、只读/编辑语义） | `src/cli/CommandDispatcher.ts` → `CommandDispatcher.parse()`；`src/application/commands/HelpCommand.ts` → `HelpCommand.execute()` | `stats-stub`（桩）；`stats`、`dir`（插件接入） | `help` 输出与 Phase 1 逐字节一致；执行未加载命令报 `error: unknown command: <name>` | 重复命令名在注册阶段抛 `error: duplicate registration: commands/<name>` 并回滚该插件 |
+| `TreeDecorator` | 为 `tree` 结构树每行（含根 `svg` 行）行尾追加标签，并监听文档事件维护实例状态 | `src/domain/SvgDocument.ts` → `SvgDocument.tree()` / `decorateLine()`；`src/application/EditorSession.ts` → `emitDocumentEvent()` | `modified-star`、`(box)`（插件接入） | `decorators` 为空时 `tree` 输出与 Phase 1 基线逐字节一致 | 重复装饰器名在注册阶段抛 `error: duplicate registration: decorators/<name>` 并回滚 |
+| `AttributeHandler` | 定义属性在特定图形上的领域语义（如 `box` 的 `fill`/`label`），按优先级裁决并受事务保护 | `src/application/commands/SetCommand.ts` → `SetCommand.apply()`（运行于 `EditorSession.edit()` 的 `before.clone()` 事务快照中） | `box` 的 `fill`、`label`（插件接入） | 无处理器命中时自动走 Phase 1 默认属性白名单，未知属性报 `error: unknown attribute: <attr>` | 同最高优先级多个处理器同时命中抛 `ambiguous attribute handlers`；处理器部分修改后抛错时，由 `EditorSession.edit()` 丢弃克隆副本完整回滚，绝不转入默认处理 |
 
-## 变化点假设与取舍
+### 2.2 双装配方式与加载器设计（负责：@船长）
+- **统一注册路径**：方式 A（`packages/host/bootstrap.ts` → `bootstrapWithPlugins`）与方式 B（`packages/host/loader.ts` → `loadPluginsFromConfig`）均通过 `PluginRegistry.createStagingContext()` 进行暂存注册与提交，保证同一插件集合在两种方式下产出完全一致的 `ExtensionRegistryView`（已在 `tests/microkernel-integration.test.ts` 验证双装配同一会话输出逐字节相同）。
+- **配置文件格式（`plugins.config.json`）**：支持 `plugins` 数组按声明顺序加载，每项包含 `module`（相对路径以配置文件目录为基准，包名按 Node 模块解析）、可选 `options` 对象及 `enabled: false` 跳过开关。
+- **4 类加载错误、重复注册与回滚**：
+  - 模块找不到：`error: plugin not found: <module>`
+  - 无默认导出（含 `module.exports = null`）：`error: plugin has no default export: <module>`
+  - 清单声明与实际注册不一致：`error: plugin manifest mismatch: <name> (declared: …, registered: …)`（在 `commit()` 前直接 `rollback()`）
+  - 激活抛错或模块求值失败：`error: plugin failed to activate: <name> (<reason>)`（回滚该插件暂存注册并继续加载后续插件）
+  - 同类注册名重复：`error: duplicate registration: <category>/<name>`（回滚当前冲突插件，保留已成功插件）
+  - 配置文件语法/结构不合法：`error: invalid plugin config`（以默认内置能力启动，主程序不退出）
 
-1. 新增图形：保留 Shape 行为契约和集中工厂；按增量增加具体类。
-2. 新增命令或撤销：用户第八轮选择文档快照，优先保证几何、样式和树结构完整恢复。新增编辑继承 EditCommand，新增图形实现多态复制；每条记录保存前后两份文档，内存随文档规模和历史长度增长，当前不设历史截断上限。
-3. 图形嵌套：文档维护根节点顺序及全局 id 索引；GroupShape 管理私有孩子。删除同步清理索引，分组迁移验证新树并生成对应索引；只有新增/解散组改变节点集合。
-4. 终端以外的入口：命令和领域对象不依赖终端，可以复用。
-5. 文件读写：第十轮引入保存端口，第十一轮引入读取端口与完整导入结果；Main 将同一文件实现注入两个端口。使用固定 saxes 6.0.0 处理 XML 良构性，项目只处理 SVG 语义子集；库上游已归档，依赖版本与完整性由 lockfile 锁定，将来替换解析库只影响基础设施。
-6. 父级查询：show、删除、重排与迁移共用 findParent，单次扫描复杂度 O(N)。分组查共同祖先时会多次扫描，本轮保留便于复习的实现，不承诺整条 group 为线性复杂度；大文档性能需求出现后再考虑父级索引。
-7. 分组位置：任务书未完整规定跨父级放置规则，用户第七轮选择最近共同父容器；同父占首个选中位置，跨父置于最早受影响分支前。保持选中节点的原树深度优先顺序，与参数顺序无关。
-8. 对象引用：成功编辑、undo/redo、init、read 或 canvas 修改会发布新的 SvgDocument 实例，外部按 ID 重新查找，不跨命令缓存 Shape 引用；失败、查询和 save 保留原文档实例。直接领域对象修改用于内部操作和领域测试，不会自动记录会话历史。
-9. 读入范围：用户第十一轮选择先支持六类图形和正式属性，扩展属性明确报错。几何字段完整、显式无单位根尺寸及匹配 viewBox 是为控制实现范围而补充的约定，不冒充完整 SVG 支持。遇到 transform 等不通过丢弃属性来“成功”读取。
-10. 路径归属：读入路径是会话信息，使用成功读入时解析的绝对路径；不属于可撤销编辑快照。另存不改来源路径，init 成功清除，canvas 与编辑/历史保留，失败操作不改变。
+### 2.3 设计模式与效果分析（负责：CLI 各插件同学）
+- **命令模式**（`stats`、`dir` 独立插件包接入）
+- **适配器模式**（`dir` 目录访问抽象接口、真实文件系统适配器与测试替身角色对应；以及内核侧 `ShapeNodeAdapter` / `DocumentViewAdapter` 将内部领域模型适配为 `packages/core` 公开抽象）
+- **装饰器模式**（`TreeDecorator` 多标签共存、状态封装在实例字段）
+- **组合模式与开闭原则（OCP）**（`box` 复合图形接入内核零改动）
 
-## 本轮具体约定
+#### 2.3.1 命令模式：`stats` 与 `dir` 作为独立命令插件（负责：@嘘月）
 
-- init 无参数为 800×600，单参数只改变宽；画布尺寸必须是有限正数。
-- canvas 无参查询、单参改宽并保留当前高度、双参修改宽高。单参数行为是本实现补充约定；画布修改不缩放或裁掉模型中的图形，全部几何值、显式样式、层级和顺序保留。
-- help 列出全部 19 条命令、六类创建语法及读入范围。按课设通用初始化错误约定，help 也要求先 init/read；启动提示说明这一顺序。
-- save 输出 UTF-8 XML，根包含 SVG 命名空间、画布尺寸和等尺寸 viewBox；六类元素按树顺序输出，计数含 g、不含 svg 根。TextShape 的 text 伪属性作为元素内容，空内容也不丢失。
-- 无参 save 的默认路径严格来自最近成功 read；init 文档没有来源路径，报 no source file. use save <file.svg>。显式 save 不建立或改变读入路径。空路径报 cannot write file，带空格路径须加引号，相对路径以进程工作目录为基准，父目录不自动创建。
-- read 支持 UTF-8 XML 1.0，声明、注释、CDATA、预定义实体和数字字符引用；XML 良构性错误直接失败，禁止 DOCTYPE、自定义实体和其他处理指令。文件不存在、空路径、目录或符号链接目标报 cannot read file；无效 UTF-8 不替换成乱码继续解析。
-- SVG 根命名空间可为标准 SVG URI 或空；所有孩子须一致，正确 SVG 前缀可以使用。根只接受 width/height 与可选 viewBox：前两者显式正数，viewBox 省略或严格为 0 0 width height；数值无单位，支持首尾 XML 空白。
-- 六类几何字段须完整；公共样式可省略，所有字段通过现有领域校验恢复。text 内容保留空白与空字符串，其他元素仅接受 XML 排版空白；叶子包含子元素、XML text 伪属性、未知元素/属性均报错。注释与命名空间前缀排版不作为编辑模型保存。
-- 自动补 ID 先预留全部非空显式 ID（大小写敏感、跨类型全局唯一），再按原树先序为缺失/空 ID 分配每类从 1 开始的最小可用编号；所有补 ID 警告都在完整导入成功后发布。
-- 保存先完成转换，再独占创建同目录临时文件、写入、关闭并替换目标；不先截断旧文件。失败时尽力清理自己创建的临时文件，原文件和会话状态不变；拒绝目录及符号链接目标。当前保障普通本地文件的命令失败行为，不承诺断电后的持久性。
-- XML 文本和属性转义分开处理；合法制表、回车和换行使用字符引用保留，拒绝 XML 1.0 非法字符与未配对代理项，不静默替换字符。依据 [XML 字符范围及转义规则](https://www.w3.org/TR/xml/#charsets) 与 [SVG viewBox](https://www.w3.org/TR/SVG2/coords.html#ViewBoxAttribute)。
-- 几何坐标允许负数和小数；矩形宽高、圆形半径、椭圆两条半径为有限非负数，允许零尺寸。几何尺寸非负是本实现的校验约定。
-- 移动先计算并检查全部新坐标，再统一赋值，避免一项成功一项失败。
-- fill / stroke 省略时保持未指定；线段的可选样式是 stroke。
-- scale 的正因子同时乘位置和尺寸；stroke-width 属于样式，不参与几何缩放。text 只缩放 x/y，不修改内容，也不引入白名单外的 font-size。
-- set 仅接受课设公共样式和各类型几何白名单，文字另有 text 伪属性；普通 g 只支持公共样式。stroke-width 采用有限非负约定，颜色字符串暂不进行完整 CSS 语法校验。
-- 组样式保存在组，未指定子样式保持缺省、显式子样式保持原值；SVG 输出保留这种继承关系。第十轮已在浏览器验证组样式继承与子元素显式样式覆盖。
-- show 显示直接父级和自身显式属性，根级父级为 svg；几何字段使用 width/height 等完整名称，文字用引号显示；不计算继承后的最终样式。
-- 空行和 # 开头的整行注释跳过，颜色参数中的 # 作为普通文本。
-- text 内容支持中文、空格、空字符串及转义引号；移动不改变文本。
-- 双引号分组是任务书要求；引号前的反斜杠奇偶转义为本实现约定：2n 个反斜杠产生 n 个并切换引号状态，2n+1 个产生 n 个及字面引号。其他位置反斜杠原样保留。
-- create 尾缀只识别末尾未加引号的 in 和其目标；quoted 元数据通过 CommandToken 传递，避免把文字内容误当成语法。
-- 根元素由 SvgDocument 表示，没有伪造可被用户寻址的 g 根节点。
-- appendChild/removeChild/reorderChild 与 markAttached/markDetached 是树结构内部接口，已有文档的编辑统一由 SvgDocument 组织。它们以对象身份检查归属，不按同名对象替代；子节点视图是冻结快照。
-- delete 释放目标及全部后代的 ID，不删除父级或其他分支；移除后允许复用这些 ID。摘离子树根后内部孩子关系保留，只有根的 attached 变为 false。attached 表示已有直接归属，不等价于仍在某个文档的索引中。
-- front 为同级数组末尾，back 为开头，其他兄弟相对顺序保持；依据 [SVG 绘制顺序](https://www.w3.org/TR/SVG2/render.html#RenderingOrder)，后绘制的元素显示在上面。已在目标位置或只有一个孩子时重复操作仍成功且不重复节点。
-- 删除返回摘离的对象用于摘要和领域验证；会话通过文档快照保存完整父级与位置，并提供 undo。第十轮已验证 SVG 输出顺序对应浏览器叠放结果。
-- group 至少两个不同对象，显式 newGid 不可重复或为空；拒绝祖孙同时入选，并使用课设指定错误。旧父容器即使变空仍保留，其他兄弟保持相对顺序；不承诺维持选中节点与未选中节点原来的交错绘制关系。
-- addto 把对象或整棵子树追加到目标末尾，同父级也按追加处理；拒绝自包含、祖先移入后代。目标不存在沿用容器查询错误 no such container，非容器报 not a container；源不存在报 no such shape。
-- ungroup 拒绝根级 g；非根组的孩子原位保序提升，只有组 ID 被释放。空组可以解散；旧组的孩子列表清空并解除 attached，提升后的对象仍保持 attached。
-- 移动中的对象始终保留显式样式与几何值；不复制旧组样式，继承效果可能改变。这是当前结构编辑的约定，不是保持渲染外观的扁平化。
-- prepareChildren 为文档内部提交接口，只在完整新树通过验证后调用返回的赋值回调。命令不可直接使用，也不可保存或延后运行；准备阶段抛错时没有任何列表或归属修改。
-- 一条成功编辑占一个历史单元，包括 move 0 0、已在末尾的 front 等无变化编辑；失败编辑、查询和解析错误不入栈、不清 redo。undo 后成功新编辑清 redo。
-- 成功 init、read、save 或 canvas 修改清空两栈并阻断历史，undo 与 redo 都使用课设指定的 undo not allowed after io command 错误；下一次成功编辑解禁。相同尺寸的成功 canvas 也执行该边界；查询不解除阻断。未初始化执行编辑/查询/保存/历史时报 no document，read 与 init 可以创建当前文档；解禁后的空栈报 nothing to undo / nothing to redo。
-- 执行顺序为：复制工作文档、执行编辑、生成前后历史快照，最后发布文档并更新历史。undo/redo 也先恢复副本再移动栈项。重做直接恢复记录的后状态，不重新执行命令。
-- 历史成功摘要为 undone/redone 加原编辑摘要；完整快照保留缺省样式、文本、顺序和精确浮点值。init/read/save 与 canvas 修改均在各自成功边界清历史；失败保留文档、路径和历史。
+- 每个命令是一个类，实现内核公开接口 `packages/core/extension-points/command.ts` 的 `Command`：
+  `name` / `usage` / `description`（help 文案由插件自己提供）/ `mutatesDocument` / `execute(args, ctx)`。
+- 插件包通过 `PluginContext.registerCommand` 把命令实例交给统一注册表，内核与宿主都不认识 `stats`、`dir` 两个具体类；
+  启用或禁用由装配决定（`plugins.config.json` 增删一项即可），未加载时执行相应命令由宿主报告 `error: unknown command: <name>`。
+- 两个命令各是一个独立插件包，互不依赖、可单独启用禁用：
+  `packages/plugins/plugin-command-stats`（`contributes.commands: ["stats"]`）与
+  `packages/plugins/plugin-command-dir`（`contributes.commands: ["dir"]`），注册名与 `contributes` 声明一致（由 `packages/host/loader.ts` 校验）。
+- 两个命令的 `mutatesDocument` 都是 `false`：`stats` 只读遍历 `SvgDocumentView`，不进入 undo 栈；
+  `dir` 不读取也不改变文档、dirty 状态与 undo/redo 历史。
+- 插件只依赖 `packages/core`，不依赖 `packages/host/` 与 `src/` 内部实现（`npm run check:isolation` 校验）；
+  测试用 `CommandContext` 替身 `tests/support/RecordingCommandContext.ts`（以及 `FakeSvgNode` / `FakeSvgDocumentView` /
+  `FakeDirectoryReader`）驱动，每个插件可独立运行测试。
+- `stats` 统计规则：从画布根的子节点按当前顺序深度优先遍历；根 `<svg>` 不计入；`g` 与 `box` 只计入 containers，
+  `box` 内部叶子照常计数；叶子按 `SvgNode.tagName` 计数，类型顺序按首次出现顺序（`Map` 插入序）；
+  空文档输出 `(total 0, containers 0)`；输出形如 `rect: 3  text: 2  circle: 2  (total 7, containers 2)`。
+- `dir` 的输入来源是 `CommandContext.cwd`（CLI 进程当前工作目录），与当前 SVG 文档无关。
+- 内核调用位置（框架接入后实测）：`src/cli/CommandDispatcher.ts` 的 `CommandDispatcher.parse()` 先查内置命令表，
+  未命中时用 `registry.getCommand(name)` 取插件命令，由 `PluginCommandAdapter` 执行并把
+  `ctx.cwd = process.cwd()`、`ctx.document = session.documentView` 传入；`print` 的输出行拼成返回值，
+  `printError` 的消息被转成 `error: <message>` 一行由 CLI 输出。`src/application/commands/HelpCommand.ts` 的
+  `execute()` 只在注册了插件命令时追加 `插件命令：` 段，因此未加载插件时 `help` 与 Phase 1 逐字节一致。
 
-## Git 记录规则
+#### 2.3.2 适配器模式：`dir` 的目录访问接口（负责：@嘘月）
 
-根据用户明确要求，每轮有效更新在验证后形成提交，并推送到独立远程仓库。
-提交包含对应代码、测试和文档修订；每轮报告实际提交号与同步状态。
-不改写已有提交来伪造学习过程，用户手动验收和观点仅按其实际反馈记录。
+| 适配器模式角色 | 本实现 | 职责 |
+|---|---|---|
+| Target（目标接口） | `packages/plugins/plugin-command-dir/DirectoryReader.ts` 的 `DirectoryReader` | `read(path): readonly DirectoryEntry[]`，命令唯一依赖的目录访问抽象 |
+| Adaptee（被适配者） | Node `fs.readdirSync` / `fs.statSync` | 真实文件系统能力，接口与目标不兼容（返回 `Dirent`、失败抛 fs 错误） |
+| Adapter（适配器） | `packages/plugins/plugin-command-dir/NodeFileSystemDirectoryReader.ts` | 调用 fs、过滤 `.`/`..`，把 `Dirent` 适配为值对象 `DirectoryEntry(name, kind)` |
+| Client（使用者） | `packages/plugins/plugin-command-dir/DirCommand.ts` | 只依赖 `DirectoryReader`，不 `import fs`；读取 `ctx.cwd` 并格式化输出 |
+| 测试替身 | `tests/support/FakeDirectoryReader.ts` | 同一接口的内存实现，覆盖混合项、空目录、隐藏项、读取失败、稳定排序 |
 
-## 阶段进度与交付安排
+约定与取舍：
 
-以下保留分阶段推进的安排与最终完成状态；复杂阶段分轮实施，没有一次生成全部结果。
-每轮依次完成目标说明、有限实现、测试/代码复核、过程记录、Git 提交和推送，再结合用户反馈继续。
+- 排序：目录在前、文件在后；组内按名称升序，用 UTF-16 码位比较（`a < b`，不用 `localeCompare`），
+  使同一目录在任何机器、任一装配方式下输出逐字节一致。
+- 行格式：`[DIR]  name` / `[FILE]  name`（标记后两个空格）；包含 `.` 开头的隐藏项，不含 `.` 与 `..`。
+- 异常：空目录输出 `(empty directory)`；读取失败调用 `ctx.printError('cannot read directory: <path>')` 后正常返回，
+  不抛异常、不影响后续命令。插件只传消息本身，`error: ` 前缀由宿主 `PluginCommandAdapter` 统一添加
+  （实测输出为 `error: cannot read directory: <path>`）。
+- 不依赖文档：命令不读 `ctx.document`，未 `init`/`read` 时也可用。
+- 符号链接等特殊项：`dirent` 不是目录也不是普通文件时，用 `statSync` 跟随目标分类为 `[DIR]`/`[FILE]`，
+  `stat` 失败按 `[FILE]` 显示，不遍历目标目录。
+- 测试证据（插件级）：`tests/plugin-command-dir.test.ts` 覆盖测试替身（混合项、空目录、隐藏项、读取失败、
+  稳定排序、无文档可用、参数校验）与真实文件系统适配器（固定临时目录、空目录、不存在目录、符号链接分类），
+  以及方式 A（代码装配）/ 方式 B（配置装配）输出逐字节一致；`tests/plugin-command-stats.test.ts` 覆盖统计规则、
+  空文档、无文档、参数校验、只读性与两种装配注册。
+- 测试证据（CLI 级，框架接入后）：`tests/plugin-command-stats-cli.test.ts` 与 `tests/plugin-command-dir-cli.test.ts`
+  用真实 `CommandDispatcher` + `EditorSession` + 注册表验证：`stats` 统计会话文档、`dir` 在 `init`/`read` 之前
+  可用（`cwd` 取自进程）、两命令只在加载后出现在 `help`、未加载时报 `error: unknown command: <name>`、
+  执行后不改文档 / dirty 状态 / undo 历史（一次 `undo` 撤销的是上一条 `create`）、
+  方式 A 与方式 B 的同一会话输出逐字节一致。
 
-| 阶段 | 实现范围 | 验收重点 | 学习与设计讨论 |
-| --- | --- | --- | --- |
-| 属性与几何编辑（已实现） | scale、set、show | 第五轮新增 10 组测试通过；用户手动反馈待补充 | 几何与样式的区别；普通 g 样式保留继承语义，不能照搬未来 box 的传播规则 |
-| 树结构编辑 A（已实现） | delete、front、back | 第六轮新增 10 组测试通过；删除释放后代 id，重排保持父级与内部顺序；用户体验待反馈 | 对象树与索引如何一起保持一致；数组顺序与 SVG 绘制顺序的关系 |
-| 树结构编辑 B（已实现） | group、addto、ungroup | 第七轮新增 12 组测试通过；分组保序、原位解组、防环与失败不变 | 用户已选择最近共同父容器规则；列表副本与一次提交，手动验收待反馈 |
-| 撤销重做（已实现） | undo、redo；init 历史边界 | 第八轮新增 12 组测试通过；十类编辑均可恢复；失败/查询保留 redo | 用户选择文档快照；复习深复制、双栈与先准备后提交 |
-| 辅助命令（已实现） | help、canvas | 第九轮新增 8 组测试通过；尺寸查询跳过历史；修改成功后清空并禁用历史，失败保留文档及历史 | 区分查询、可撤销编辑与文档操作；验证/复制完成后再替换文档 |
-| SVG 保存（已实现） | save、输出转换与 IO 历史边界 | 第十轮新增 12 组测试通过；失败保留旧文件和历史；浏览器渲染、叠放及字符还原通过 | 模型、XML 和文件 IO 的职责分离；默认路径必须来自 read |
-| SVG 读取（已实现） | read、补 id、往返验证及读入路径 | 第十一轮新增 18 组测试通过；先预留 ID 再补缺失；失败保留文档/路径/历史；无参 save 回到读入路径 | 用户已选择正式子集并拒绝扩展属性；理解良构性与领域校验、候选文档与一次接收 |
-| 最终验收与交付（已验收） | 完整示例、边界测试、架构审查、文档与 final | 新增 2 组综合测试，总计 118 组通过；两段课设会话、流程图浏览器显示、一类一文件、依赖与两处分派检查通过；发布时核验远程 main 与 final 指向同一提交 | README 提供三项复习与短演示；过程记录不代写尚未发生的学习体验 |
+### 2.4 架构决策记录（ADR ≥ 3 条）
+- **ADR-01：属性扩展点契约、多处理器协作与事务回滚**（负责：属性+树标签同学；框架侧已采用“高优先级胜出 + 同最高优先级冲突显式报错 + 依托 `EditorSession.edit()` 克隆快照实现单 undo 单元与抛错回滚”）
+- **ADR-02：`box` 读回降级策略与子部件不变量保护**（负责：图形插件同学）
+- **ADR-03：dirty 语义判定、祖先传播与多标签拼接顺序**（负责：属性+树标签同学）
+- **ADR-04：配置清单校验时机与加载失败回滚策略**（负责：@船长）
+  - **背景**：方式 B 加载插件时，可能出现插件在 `activate()` 中注册了一半扩展后抛错，或实际注册集合与 `package.json` 的 `contributes` 不一致。
+  - **决策**：采用**暂存事务（Staging Context）+ 提交前清单比对**。插件 `activate(ctx)` 写入临时 `staged*` Map，激活成功后再通过 `getSnapshot()` 与 `contributes` 比对集合；仅当全部通过才调用 `commit()` 写入全局注册表，任意环节失败则立即 `rollback()` 并打印标准错误继续启动。
+  - **权衡与效果**：避免了“半残插件污染全局注册表”的状态泄漏，确保坏插件不影响主程序启动与其他健康插件的运行（已由 `tests/loader.test.ts` 与 `tests/registry.test.ts` 完整覆盖）。
 
-第十轮已引入 infrastructure 及必要输出/保存契约，并同步修订依赖图；展示和树查询复杂化时再评估提取 presentation。
-box、动态插件框架和图形界面均不列入本期交付。
-当前尚未提供课设截止日期，最终 tag 的实际完成时间需要在截止时间之前；不把本表当作已确认的日历排期。
+### 2.5 代码度量对比（`docs/metrics/`）
+以下数据由 `scripts/generate-metrics.js` 基于 TypeScript AST 从 Git 历史自动生成（完整文件明细见 [docs/metrics/metrics-report.md](../docs/metrics/metrics-report.md) 与 [docs/metrics/metrics.json](../docs/metrics/metrics.json)）：
 
-# 过程记录
+| 分类 | 基线文件数 (`final`) | 当前文件数 | 基线行数 | 当前行数 | 行数增量 | 基线圈复杂度 | 当前圈复杂度 | 圈复杂度增量 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 内核 (`packages/core/` + `src/` 除 `Main.ts`) | 45 | 53 | 1925 | 2483 | +558 | 515 | 651 | +136 |
+| 装配处 (`packages/host/` + `src/Main.ts`) | 1 | 4 | 18 | 365 | +347 | 3 | 85 | +82 |
+| 插件 (`packages/plugins/`) | 0 | 17 | 0 | 578 | +578 | 0 | 111 | +111 |
+| **CLI 合计** | 46 | 74 | 1943 | 3426 | +1483 | 518 | 847 | +329 |
 
-## 2026-10-29：重新开始分步协作
+- VSCode 扩展独立统计（不混入 CLI 重构增量）：`vscode-extension/` 共 15 个 `.ts` 文件、893 行、圈复杂度 148。
+- ADR 完整文件索引：[attr-tree-001](adr/attr-tree-001-box-type-label.md)、[attr-tree-002](adr/attr-tree-002-attribute-contract.md)、[attr-tree-003](adr/attr-tree-003-modified-star.md) 及本文 2.4 节 ADR-04。
 
-- 背景：此前 AI 一次完成整个参考工程。用户指出这不符合其参与学习的目标；随后逐函数练习又过细。
-- 用户明确要求适中粒度：AI 分阶段实现，用户参与设计判断、关键代码审查与运行验证。
-- 本轮用户要求建立新 Git 仓库。新仓库从配置和本设计草案开始，旧工程保留作为参考。
-- 第一轮验收目标为最小矩形编辑流程，以及重复 id、无效输入、缺失目标时状态不变。
-- 用户尚未评价本轮具体实现或完成手动验收，后续如实补充其反馈，不预写学习成果。
+---
 
-## 2026-10-29：最小矩形编辑流程
+## 三、deepseek harness（dsh）插件需求说明与演示（负责：@黑大帅）
 
-- 工程配置和实现前草案先作为独立初始提交，随后才编写本轮功能。
-- AI 实现四条命令，使用 Command 对象组织操作；Shape 是抽象基类，RectShape 封装几何数据，SvgDocument 维护 id 唯一性。
-- 本轮重点取舍：暂时让 describe/tree 返回文本以控制复杂度；保留明确模块边界，后续显示复杂后再讨论提取展示模块。
-- 正确性处理：先验证完整新坐标再修改；先构造有效画布再替换当前文档；检查重复 id 后才插入集合。
-- AI 独立只读复核未发现本轮范围内的问题；9 组测试通过，另在真实交互终端验证 svg> 提示符和最小命令链。
-- 用户参与状态：已提出并纠正协作粒度、明确要求独立新仓库；本轮具体代码阅读与手动验收仍待反馈。
+- 开源仓库地址：https://github.com/fdhdd/LeanProof
+- 说明：dsh 插件作为独立仓库维护与发布，详细需求说明与演示见该仓库及讨论课提交文档。
 
-## 2026-10-29：增加圆形，检验多态复用
+---
 
-- 用户要求“继续”，没有提供上一轮的具体运行反馈；这表示继续推进，不记为用户已完成手动验收。
-- 本轮目标限定为圆形，借助第二种具体图形检验第一轮的接口设计。
-- 新增 CircleShape，扩展 ShapeFactory 的类型分支，更新 CLI 支持类型提示。
-- 检查 Git 差异：Shape、SvgDocument、EditorSession、所有 Command 以及命令分派器均未修改；几何差异局限在具体图形内。
-- 本轮取舍：矩形和圆形分别维护移动算法，暂不抽出位置基类。后续线段有两个端点，容器管理子图形，不能为了消除当前少量重复就假设所有图形都只有一对位置坐标。
-- 工厂仍需为 circle 增加分支；这是明确保留并标注待重构的类型分派点，当前并非动态插件架构。
-- 新增 5 组测试，与原来 9 组共同通过；独立只读复核未发现本轮需要修复的问题。
-- 待讨论：统一 move 接口为什么足够，而统一 x/y 字段未必适用于所有图形。等待用户实际阅读与反馈后记录其观点。
+## 四、与智能体协作的经验总结（全员汇总）
 
-## 2026-10-29：五类叶子图形与文字输入
+> 请每位成员至少贡献 1–2 个“AI 原建议存在架构/边界缺陷 → 人工检查发现 → 最终修正”的真实案例：
 
-- 用户要求继续，并明确每次更新都需要 Git 提交和远程仓库记录。本轮将该约定写入 README 与本文件。
-- 本轮新增椭圆、线段、文字，仍只提供创建、移动和查询，没有推进容器、撤销与文件读写。
-- 线段用两个端点检验上一轮的取舍：MoveCommand 只依赖 move 行为，不需要假设图形有单一 x/y。
-- 三个新类分别封装自身几何值；线段同时校验四个新坐标，第四个坐标溢出时前面三个也不修改。
-- 文字沿用双引号参数分组；为表达内容中的双引号，补充仅作用于引号前的反斜杠奇偶规则。普通反斜杠和 UNC 文本保持原样。这是实现语法选择，任务书没有规定具体转义语法。
-- 首次编译发现 AI 编写的测试误用了 assert.throws 重载，将 undefined 放入必需的断言谓词位置。改用其消息参数重载后，严格编译通过；这说明测试代码本身也需要类型检查。
-- 新增 10 组测试（7 组新图形与 CLI 测试，3 组分词测试），与原有 14 组共同通过。
-- 独立只读复核检查线段原子性、文字转义和名称分派位置，未发现本轮需要修复的问题。
-- 用户目前的参与是确定推进节奏和 Git 要求；本轮具体代码理解、运行体验与意见尚待反馈，不预先写成已完成。
+| 成员 | 场景 | AI 原方案的问题 | 人工检查方式 | 修正方案与启示 |
+|---|---|---|---|---|
+| @船长 | 方式 B 加载器与 `dist/` 路径 | 初始插件桩 `main` 指向源码 `index.js` 且清单校验在 `commit()` 之后 | 审查编译产物路径与回滚时机并编写端到端单测 | 改为 `main` 指向 `dist/` 产物并在 `commit()` 前通过 `getSnapshot()` 校验回滚 |
+| @嘘月 | 命令插件 `stats` 的"空文档"与"无文档"边界 | 初版把两者混为一谈：测试替身把"没有文档"（`ctx.document` 为 `undefined`）也当成空文档断言 `(total 0, containers 0)`，掩盖了 `no document` 报错分支 | 逐条对照 `phase_cli_2` §2.1 判据重写用例：区分"文档存在但根节点为空"与"未 `init`/`read`"两种情形，跑出 `actual: []` 的失败后定位到是替身构造问题而非命令逻辑问题 | `runStats` 始终构造 `FakeSvgDocumentView`（`root` 可为空），另设无文档用例断言 `no document` 报错；接口 `printError(message)` 只传消息、`error: ` 前缀归宿主，契约写进测试替身注释与 PR |
+| @嘘月 | 测试命令在 Node 24 本机报错 | 仓库脚本 `node --test dist/tests` 在本机 Node 24 报 `Cannot find module .../dist/tests`（把目录参数当模块加载），初看像构建或代码失败 | 读报错原文并用 `node --test dist/tests/*.test.js` 验证全部用例通过，确认是 Node 版本对目录参数处理的差异（CI 固定 Node 18，不受影响） | 本地验证改用显式文件参数，PR 中说明该差异并建议 CI 保持 Node 18；不改 `package.json` 脚本（属框架负责人目录） |
 
-## 2026-10-29：容器与嵌套移动
-
-- 用户要求继续并给出后续项目安排，本轮限定为 g / in / tree / move，并加入按验收点分阶段的后续计划。
-- 新增 GroupShape，将原有平面文档改为根节点列表、容器子列表和全局 id 索引；插入前完成父容器与 id 校验。
-- 直接逐个调用 child.move 会有半组已移动的问题，因此把原有叶子的“计算/校验后赋值”拆成 prepareMove 和同步提交，组先准备所有孩子后再一起提交。
-- prepareMove 及跨子节点辅助方法设为 protected，外部命令仍调用 move，不暴露可长期保存的更新回调。空组也在 Shape.move 中检查有限位移。
-- 新增只读 CommandToken 接口记录是否带引号；分发器统一传递元数据，CreateCommand 解析未加引号的 in 尾缀，不按图形类型猜测参数。
-- MoveCommand、TreeCommand 沿用原实现；CreateCommand 与文档因父容器需求演进，改变的位置与新增职责对应。
-- 新增 10 组测试，总计 34 组通过。实际回放课设流程图的创建及移动部分；撤销、修改文字和保存尚未实现，没有把整个示例标为完成。
-- 独立只读复核检查整组移动原子性、索引同步和 in 尾缀解析，未发现本轮需要修复的问题；未来树重排需重新验证归属与索引规则。
-- 用户未提供本轮手动验收反馈；后续记录其实际提出的问题与观点。
-
-## 2026-10-29：几何缩放、属性编辑与查询
-
-- 用户要求继续，本轮按既有安排限定为 scale、set、show，没有提前实现剩余命令。
-- 新增三个 Command，公共样式从叶子的单个字段收拢至 Shape 私有集合；几何值仍在各具体类内，由各类执行属性白名单和数值校验。
-- 复用上一轮准备后统一提交的做法实现整组缩放；正因子也乘位置，样式与文字内容保持不变。空组在公共入口照常验证因子。
-- 普通 g 只保存自身的样式；显式子样式保留，不照搬未来 box 的传播规则。show 输出直接父级和显式属性，不把继承值伪装成对象自己的值。
-- 新增 10 组测试，包括五种叶子最后字段溢出时整组保持原样、完整几何白名单、公共样式、文字修改、嵌套父级及真实 CLI 回放。
-- 首轮运行 43/44 通过：AI 编写的测试把既有负尺寸错误文字写成了 must be non-negative，实际 Numeric 使用 must not be negative。核对原实现后修正测试预期，重新严格编译及运行，44/44 通过。
-- 独立只读复核检查原子性、白名单、组样式和父级显示，未发现本轮需要修复的问题。
-- 用户未反馈实际运行结果或代码理解情况，本轮学习讨论待其反馈；浏览器样式继承到 SVG 保存阶段再验证。
-
-## 2026-10-29：删除子树与同级重排
-
-- 用户要求“继续推进”，本轮按计划只加入 delete、front、back，未提前实现分组迁移、历史或读写。
-- 先核对任务书的整组删除、同级 z-order 和失败不变规则；参照 SVG 规范明确 front 对应列表末尾、back 对应开头，并写入使用说明。
-- 新增三个命令对象；SvgDocument 统一组织删除与重排，复用父级查找；GroupShape 通过封装方法调整私有孩子列表，没有增加按图形类型的分支。
-- 删除先定位与收集，再摘下子树并清理所有后代 ID。只解除子树根的归属标记，子树内部结构保留；领域测试覆盖整体重新加入及冲突失败，但这还不是 undo 功能。
-- 新增 10 组测试，覆盖五类叶子的根级/嵌套删除、全部后代 ID 释放、子树归属、根级/嵌套重排、重复边界操作、失败不变和真实 CLI 回放；首次严格编译与运行共 54/54 通过。
-- 独立只读复核检查实现及新测试，未发现本轮需要修复的实际缺陷或重要测试漏项；复核未重复运行全量测试。
-- 用户尚未提供本轮手动验收或代码理解反馈，不将继续推进记作已经掌握；本轮重点供其复习对象树、索引与列表顺序的职责。
-
-## 2026-10-29：分组、迁移与解组
-
-- 用户要求继续推进，本轮限定为 group、addto、ungroup；先确认课设要求的祖孙冲突错误和根级组禁止解散规则。
-- 对课设未明确的跨父级分组位置，AI 提供最近共同父容器与一律根级两种选择。用户明确选择“放在最近的共同父容器中（推荐）；同父级时占据首个选中图形的位置”。该决定已进入实现、示例和测试。
-- 采用当前树的深度优先顺序排列选中对象，跨父时放在最早受影响分支前；旧父级即使变空也保留。addto 同父操作仍移到末尾；ungroup 原位提升孩子，清空并摘离旧组。
-- 没有按顺序直接摘离再 append：后者含后置校验，容易产生半完成操作。新增文档内部列表替换计划，在副本上完成结构安排，验证新树与预期节点集合后再一次提交。
-- 新增三个命令；叶子类保持不变。组内几何与显式样式保留；继承外观变化的边界明确写入约定，本轮没有进行浏览器渲染验收。
-- 新增 12 组测试，覆盖反序参数、非连续同级、跨层共同父级、对象身份、循环与缺失目标、原位解组和组 ID 复用；故意让列表准备阶段抛错，验证三个操作都不改变现有状态。首次严格编译及全量运行 66/66 通过。
-- 独立只读复核未发现实现缺陷，并建议加强非根共同父级及跨两层锚点用例；据此在跨父级测试中增加深层旧组，再次严格编译与全量运行 66/66 通过。最终测试与文档复核也未发现不一致。
-- 用户本轮实际参与了设计取舍；尚未提供手动运行或代码理解反馈，不预写已掌握原子性、共同祖先等学习成果。
-
-## 2026-10-29：文档快照与撤销重做
-
-- 用户要求继续执行。为保持适中粒度，本轮限定为 undo/redo 和已有 init 的历史边界，help/canvas 留下一轮。
-- AI 比较了快照与逐条反向操作：快照占更多内存，但能统一恢复删除、分组、文字和样式。用户明确选择“文档快照（推荐）：优先保证各种编辑都能完整恢复”。
-- 新增多态深复制：各图形复制私有几何值，基类复制显式样式，组复制整棵子树，文档重建 ID 索引；没有使用 JSON 复制或新增类型名称判断。
-- 新增 EditCommand 模板执行入口，十类编辑改为 protected apply(document)，因此旧调用 parse()?.execute(session) 自动进入历史。查询、init、undo、redo 不进入编辑栈。
-- EditorSession 在工作副本执行，前后快照生成完才提交；HistoryEntry 的快照不对外暴露，恢复时再复制。成功 init 清历史并阻断撤销，成功编辑解禁并清 redo。
-- 先运行原有 66 组回归测试全部通过，再新增 12 组历史测试，严格编译与全量运行 78/78 通过。覆盖全部编辑、连续历史、数值下溢恢复、ID 复用、失败/查询保留 redo、无变化编辑和 init 边界。
-- 故意让编辑在工作副本部分修改后失败，另让后快照生成失败，确认原文档实例和历史均不变；根据测试复核建议补充 undo/redo 恢复副本失败、恢复复制方法后同一操作仍能成功的验证。真实 CLI 脚本包含整组移动、删除恢复与三条预期错误。
-- 独立只读核心及测试复核未发现缺陷，并提醒明确新文档实例的引用约定；已区分领域操作内部身份与跨命令引用。补充恢复失败测试后，再次严格编译及全量运行 78/78 通过。
-- 用户本轮实际参与了方案选择；尚未提供手动验收和代码理解反馈，不把选择快照写成已掌握其实现。
-
-## 2026-10-29：帮助与画布尺寸
-
-- 用户要求继续执行，本轮按既有计划限定为 help、canvas；没有提前实现 SVG 读写。
-- 核对课设：help 显示全部命令语法，查询不入历史；canvas 修改属于清空并禁用历史的文档操作。通用初始化错误约定同样用于 help，启动提示改为先 init、再 help。
-- 对任务书未单独说明的 canvas 单参行为，AI 采用“只改宽并保留当前高度”的约定，并在帮助和使用说明中明确；此项不是用户另行选择的设计结论。
-- 新增两个 Command。CanvasCommand 根据是否有参数区分查询与修改；HelpCommand 展示现有语法，将 read/save 标为尚未实现，没有新增名称到实现的分派点。
-- SvgDocument.withCanvasSize 先验证新尺寸，再通过既有多态复制保留图形；EditorSession 将 init 和 canvas 修改的替换及清历史流程收拢为私有方法。查询不换文档，失败校验或复制异常也不换文档、不清历史。
-- 新增 8 组测试，首次严格编译及全量运行 86/86 通过。覆盖六类对象几何/样式/顺序保留、单参/双参尺寸、无效值、查询保留 redo、相同尺寸仍阻断历史、新编辑基线及复制中途失败；真实 CLI 回放含两条预期错误。
-- 独立只读复核核对了帮助语法、初始化规则、尺寸复制与历史边界，未发现需修复的问题；未重复执行测试。
-- 用户未提供本轮手动验收或代码理解反馈；本轮提供短命令实验，供其复习查询、可撤销编辑和文档操作的区别。
-
-## 2026-10-30：SVG 保存与文件边界
-
-- 用户要求继续，本轮限定为 save、输出转换与保存历史边界；read 和默认读入路径将在下一轮接入，没有一次完成余下全部功能。
-- 重新核对任务书，确认无参 save 的默认目标是“读入时的路径”。本轮 init 文档必须显式给路径，显式保存也不建立默认路径。这来自任务书，不是用户另行作出的选择。
-- 为保持既有封装，新增 DrawingWriter 输出契约；各图形通过固定元素名、属性和文本方法输出，容器递归处理孩子。TextShape 的内容单独写成子文本，没有解析 label/show，也没有增加第三处类型名称分派。
-- 引入 infrastructure：SvgWriter 负责 XML 转换，SvgFileStore 实现应用层 DocumentSaver 端口，Main 注入实现。更新模块表与 PlantUML，领域层和应用层均不直接访问文件。
-- 保存先完整序列化，再独占创建同目录临时文件、写入、关闭并替换目标。只有独占创建成功才取得临时文件清理权；会话只有在保存返回后才清空历史，成功保存保持当前文档实例。
-- 实现时注意到嵌套缩进可能在 text 换行后加入空格，因此合法空白用数字字符引用保存；非法 XML 字符明确报错，不静默替换。浏览器 DOMParser 验证中文、emoji、特殊字符及 TAB/CR/LF 均完整还原。
-- 新增 12 组测试并更新既有帮助用例。首轮全量为 94/98：四项成功保存因系统临时目录的 rename 权限失败。用原生文件操作独立复现该限制，并对照确认项目目录正常；将测试临时目录放到项目根、保留独占前缀和清理路径检查，未改动文件替换算法，再次严格编译及全量运行 98/98 通过。
-- 故障注入覆盖临时文件只写部分后抛错、完整写入但替换失败；均验证旧目标文件、原文档及两个历史栈保留，临时文件正常清理。CLI 子进程验证中文空格路径、相对路径、覆盖保存及失败后 redo。
-- AI 实际回放 step-10.commands.txt 生成 step-10.svg，在 Edge 中打开并检查 10 个元素、640×260 尺寸、继承蓝色、显式橙色和白色文字；另用重叠矩形验证 front/back。预览脚本首次因运行限制无法启动浏览器，获得执行权限后修正 XML 页面不能直接 setContent 的测试脚本问题，最终全部检查通过；这两项属于验证环境/脚本处理，不是产品功能修复。
-- 独立只读复核实现与测试，未发现需要修复的实际缺陷。用户尚未提供本轮手动验收或理解反馈，不把自动测试和 AI 浏览器检查写成用户已完成学习。
-
-## 2026-10-30：SVG 读取、补 ID 与读入路径
-
-- 用户要求继续执行。本轮限定为 read、缺 ID 补全、来源路径和历史边界，最终综合验收及 final tag 留到下一轮。
-- AI 指出课设背景示例含 transform/font-size，而正式编辑只覆盖六类图形和属性白名单。用户明确选择“先覆盖正式范围，扩展属性明确报错（推荐）”；本实现据此拒绝不能保留的扩展，不静默丢弃。
-- 为控制解析语义，进一步采用完整几何字段、无单位的显式根宽高、可省略或匹配尺寸的 viewBox。已明确这是实现输入约定，不把它写成用户逐项选择或 SVG 规范要求。
-- 引入固定 saxes 6.0.0 解析 XML 良构性，另由 SvgReader 检查 SVG 子集。先前配置的 npm 镜像无法解析域名，改用官方 npm 源、禁用安装脚本完成安装；新增依赖与 lockfile 一起提交。解析库来源见 [官方仓库](https://github.com/lddubeau/saxes)。
-- XmlElement 封装临时 XML 树；SvgReader 先预留全部显式 ID、检查重复，再按树序为无名元素分配最小可用编号。修正的设计风险是“前面的无名图形抢占后面的显式 ID”，并通过跨类型、后置 ID 和嵌套测试验证。
-- CLI 与 SVG 导入共用 ShapeFactory 私有构造入口；临时零几何对象只在导入内部使用，恢复完整属性后才加入候选文档。restoreSvg 限定工厂新建未挂接对象，失败候选直接丢弃，TextShape 多态恢复原始文字。
-- SvgFileStore 读取普通文件并严格解码 UTF-8；LoadedDocument 封装完整文档、绝对来源路径和暂存警告。EditorSession 先取得全部结果与反馈，再替换当前状态，失败不发布半份文档或半程警告。
-- 来源路径独立于编辑快照：read 成功更新，显式另存/canvas/edit/undo/redo 均保留，成功 init 清除；失败 init/read/save 保留。无参 save 始终回到最近成功读入的路径，遵循课设原文。
-- 新增 18 组读取测试并更新帮助测试，首次完整严格编译与全量运行 116/116 通过。覆盖六类读写往返、嵌套与样式、实体/CDATA/空白、XML 畸形、命名空间、范围拒绝、路径切换和历史失败保留。
-- 实际回放 step-11.commands.txt：other.svg 自动补 rect1 并读入 7 元素，缺失文件错误后仍可 redo，另存再读入后无参 save 更新 step-11.svg；确认课设原始 other.svg 未改变。上一轮 step-10.svg 读入再输出逐字一致。
-- 独立只读复核实现与测试未发现需修复的问题。用户本轮参与了读取范围选择，但尚未报告手动运行和代码理解结果；不把 AI 测试写成用户已掌握。
-
-## 2026-10-30：综合验收与交付准备
-
-- 用户要求继续执行。本轮只补综合验收、可回放材料和文档，产品源代码未修改，也没有扩大已确认的 SVG 读取范围。
-- 逐条对照任务书的正式命令、错误约定、设计模式和提交要求。第 6 节典型会话及第 6.1 节版本 A 分别保存为 course-session.commands.txt、course-flowchart.commands.txt，保持原命令参数及顺序；box 版本 B 仍按阶段边界排除。
-- 新增 2 组真实 CLI 综合测试。典型会话核对祖孙分组和保存后撤销两条精确错误、5 元素保存状态、补 ID 警告和读入后的 7 元素树；流程图测试在移动和撤销后插入只读查询，核对矩形与文字一起移动/恢复，保存 8 元素及“处理数据 v2”，读回后仍能编辑和撤销。
-- 首次全量严格编译与测试 118/118 通过，无失败或跳过。测试在隔离目录运行，检查 other.svg 不被改动、读写往返一致和临时文件清理。
-- 另行按原脚本实际生成 examples/demo.svg 和 examples/flowchart.svg。AI 在 Edge 中验证流程图无 XML 错误、800×600 画布、8 元素、蓝/橙矩形、中文文字和连接线；AI 检查截图，图形和文字未裁切。浏览器验证独立于 npm test。
-- 用 TypeScript AST 扫描并独立只读复核：src 有 46 个文件、44 个同名独立类及 2 个接口；没有顶层自由函数或公共状态字段，没有领域/应用向基础设施的反向依赖。命令和图形名称到实现的分派仍仅两处。
-- 复核发现依赖表漏写 CLI 对 node:readline 的合理依赖，已补为“Node 终端标准库”；Main 职责从“注入保存实现”修正为“注入读写实现”。这是文档与实际职责的对齐，没有修改代码来迁就检查。
-- 保留此前全部真实提交，本轮追加验收提交并以带说明的 final 标签交付；发布核对要求为远程 main 与 final 解引用指向同一验收提交。实际提交号、标签对象及时间由 Git 保存，不在本文件自引用自身提交号。
-- 用户此前真实参与了协作粒度纠正、独立仓库与逐轮提交要求、分组位置、快照与读取范围选择。本轮 README 提供短演示和三项代码复习；尚未收到用户自己的手动结果或理解说明，保持待反馈。课程截止时间仍未提供，不声称已核对按时提交。
-
-## 2026-10-30：提交材料复核
-
-- 用户明确最终向课程平台提交一份 README.md，文件内容须包含 Git 仓库地址。复核发现根 README 虽有项目地址，正式的 doc/README.md 却未写出，单独提交后缺少直接入口。
-- 在本文首部补齐项目名称、完整 Git 地址、final 标签、提交历史入口和复现步骤；四个规定章节保留在同一文件中。根 README 只增加正式提交文件的指引，避免把学习手册当作课程报告。
-- 再次运行严格编译和全部测试，118/118 通过；代码、测试和示例未改动。本轮修订只完善提交材料，单独形成文档提交。
-- 远程核验确认既有 final 对应 b24e731 的综合验收版本。文档补齐后，用 final-before-submission 保留原标签对象，再将 final 更新到包含本提交材料的版本，使标签中的 README 也有仓库地址；不删除或重写已有开发提交。
-- 仓库权限与截止时间单独核对，不将“作者能够访问私有仓库”写成“教师能够访问”。
-
-## 2026-10-30：开放教师访问
-
-- 用户明确选择“将这个课设仓库改为公开”。据此将 CYBetter/svg-editor-cli-learning 的可见性改为 public，并以不携带登录凭据的请求验证仓库、final 中的提交 README 和 main 的提交历史均可读取。
-- 本轮只调整仓库可见性和本文的访问说明，代码与测试未修改；沿用提交材料复核时 118/118 通过的测试结果，没有把文档更新写成重新运行了功能测试。
-- 文档形成独立提交，final 同步到含公开访问说明的版本；final-before-public 保留公开前的提交材料标签，已有开发提交不改写。
-
-# 一致性自查
-
-第十轮新增 infrastructure，第十一轮在该模块补齐读取；方案与依赖图已同步。src 下 44 个类各自放在同名文件，另有 CommandToken 输入接口与 DrawingWriter 输出接口。
-
-- 抽查 MoveCommand：只依赖 application 与 domain，调用 shape.move，不直接修改几何字段。
-- 抽查六类图形及 SvgDocument：只依赖 domain，没有 Node、终端或文件 IO 依赖。
-- CommandDispatcher 依赖 application，集中处理命令名称；ShapeFactory 集中处理图形类型名称。代码中两处都有待重构说明。
-- CommandTokenizer 和 Numeric 分别放在 cli 与 domain，是各自职责的辅助类，不增加反向依赖。
-- 容器增量通过多态提供能力；历史增量将十类编辑的业务入口改为 EditCommand.apply，查询命令保持原行为，没有按 tag 添加分散判断。
-- CommandToken 是不负责业务行为的只读输入元数据，不是公共数据袋形式的图形模型；application 不反向依赖 cli。
-- ScaleCommand 和 SetCommand 调用对象行为，不根据图形类型分派；各类内部的属性白名单判断属于自身校验职责。
-- DeleteCommand、FrontCommand、BackCommand 只调用文档行为；第八轮叶子类新增各自的几何复制方法，第九轮未修改叶子类。根级与容器内的列表分支依据父级位置，不是图形类型名称。
-- GroupCommand、AddToCommand、UngroupCommand 依赖文档行为；group 直接创建其职责规定的 GroupShape，不新增类型名称分派。列表计划是私有操作中的临时数据，几何模型仍有封装行为。
-- EditCommand 统一组织会话编辑，HistoryEntry 封装快照，领域层不依赖 application。复制通过子类方法完成，不增加第三处名称分派。
-- CanvasCommand 区分有参修改与无参查询，这是命令语义判断；HelpCommand 的静态帮助文本不是名称到实现的分派。画布复制留在领域层，历史边界留在会话层。
-- Shape.writeTo 只依赖领域输出契约，TextShape 多态提供内容；SvgWriter 对名称统一生成元素，不按名称选择实现。输出属性是临时只读数据，领域对象的私有字段与行为仍保留。
-- EditorSession 依赖 application 内的 DocumentSaver/DocumentReader；SvgFileStore 实现两个端口，LoadedDocument 封装完整输入结果。文件 API 和 saxes 仅在 infrastructure，Main 负责组装；没有 application/domain 到 infrastructure 的反向依赖。
-- SvgReader 只识别文档根及通用结构规则，通过 factory.createFromSvg 构建所有图形。工厂的两个公开入口共用一套私有类型分支；属性白名单与文字恢复属于图形类的多态行为，没有增加第三处名称到图形实现的分派。
-- 最终复核覆盖全部源码的类名/文件名与 import 关系；CLI 允许 Node 终端标准库，基础设施允许 Node 文件 API 与 saxes。类的行为、两处分派和 Command/Composite 调用关系另经 AI 只读检查，不能只凭文件数判断架构合格。
-- 全部 19 条命令与六类图形已接入。正式输入范围、补充约定和后续插件边界均已记录；没有将背景中的 transform/font-size 或未来 box 语义悄悄当作已实现能力。
-
-# 质量保证手段
-
-执行 `npm test`：TypeScript 严格编译通过，Node 内置测试运行器 118/118 通过（第一轮 9 组，第二轮 5 组，第三轮 10 组，第四轮 10 组，第五轮 10 组，第六轮 10 组，第七轮 12 组，第八轮 12 组，第九轮 8 组，第十轮 12 组，第十一轮 18 组，第十二轮 2 组综合验收）。
-
-## 对照提交要求
-
-| 任务书要求 | 验收依据 |
-| --- | --- |
-| 19 条命令、六类图形与统一错误处理 | 前十一轮功能/边界测试及 HelpCommand 命令语法检查；下表列出具体覆盖 |
-| Command、Composite、封装、一类一文件、两处分派 | 源码 AST 扫描与只读代码复核；具体职责见“一致性自查” |
-| 完整典型会话和两节点流程图 A | FinalAcceptance.test.ts 通过真实 CLI 检查状态与文件；两份原命令脚本及生成 SVG 可复现 |
-| SVG 可供浏览器预览 | 第十轮样式/叠放/字符验证；本轮流程图 A 在 Edge 实际渲染检查 |
-| doc/README.md 的四个规定章节及 PlantUML | 本文件保留架构方案、过程记录、一致性自查、质量保证手段；架构图位于第一节 |
-| 单独上传 README.md，文内包含 Git 地址 | 本文件首部给出完整仓库地址、final、开发历史和复现步骤；文档正文不依赖同目录的额外文件才能阅读 |
-| 真实分步 Git 历史、远程仓库及 final | 保留独立仓库的逐轮提交；最终验收提交与 final 一起发布并核对远程引用，不改写既有历史 |
-| 截止时间与学生学习过程 | 截止时间未提供，无法判断是否按时；学生已作出的选择据实记录，未反馈的手动验收与学习体会不代写 |
-
-## 功能与边界覆盖
-
-| 验证内容 | 结果 |
-| --- | --- |
-| 最小命令链、位置变化、尺寸和样式保留 | 通过 |
-| 默认/单参数 init、成功替换、失败保留文档 | 通过 |
-| 未初始化操作、重复 id、大小写敏感、缺失目标 | 通过 |
-| 连续移动、负数、小数 | 通过 |
-| 参数数量、非法数值、负尺寸、未知命令/类型 | 通过 |
-| 第二坐标溢出时第一坐标仍不变 | 通过 |
-| 空行、整行注释、引号参数、可选 fill | 通过 |
-| 子进程运行真实 CLI，错误文本与失败后状态 | 通过 |
-| 矩形和圆形使用相同命令入口、跨类型 id 唯一性 | 通过 |
-| 圆心移动、半径保留、零/负半径约定、坐标溢出 | 通过 |
-| 第二轮真实 CLI 混合图形回放 | 通过 |
-| 椭圆圆心平移与半径保留，线段两端一起移动 | 通过 |
-| 线段第四坐标溢出时全部坐标保留 | 通过 |
-| 中文、空文本、带空格内容与字面引号 | 通过 |
-| 引号前反斜杠奇偶规则、普通反斜杠与 UNC 文本 | 通过 |
-| 五类图形共享 id、第三轮真实 CLI 脚本 | 通过 |
-| 嵌套 tree、tree id、选择子树移动与五类孩子各移动一次 | 通过 |
-| 末尾子孙溢出时整组原样保留；空组仍校验位移 | 通过 |
-| 父容器错误、跨层 id 重复、失败后 id 仍可用 | 通过 |
-| 带引号的 in、名为 in 的容器、只读孩子列表、防循环/重复挂接 | 通过 |
-| 100 层容器嵌套、课设流程图创建与组移动部分的真实 CLI 回放 | 通过 |
-| 嵌套组缩放位置与尺寸，文字内容和描边宽度保持不变 | 通过 |
-| 五种叶子最后几何字段溢出，整组不变；空组因子校验 | 通过 |
-| 各类型几何白名单、六类公共样式、文字属性修改、非法修改不变 | 通过 |
-| 普通组保留自身样式，子元素显式/缺省样式保持；show 直接父级与只读行为 | 通过 |
-| 第五轮真实 CLI 回放、精确错误提示及失败后的属性查询 | 通过 |
-| 五类叶子的根级/嵌套删除、嵌套子树全部 ID 释放与复用 | 通过 |
-| 摘离子树内部归属保留、整体重新加入、冲突失败不变 | 通过 |
-| 根级/嵌套 front/back，保留兄弟相对顺序、父级、属性和内部子树 | 通过 |
-| 单节点/目标位置重复重排、空组删除、全部删除后的空文档 | 通过 |
-| 内部操作拒绝非直接孩子与同名不同对象，旧孩子快照保持只读 | 通过 |
-| 重排与删除组合、错误后状态不变、第六轮真实 CLI 回放 | 通过 |
-| 根级/同父/跨父分组，反序参数和非连续节点保持原树顺序 | 通过 |
-| 最近共同父级非根、跨两层锚点、旧空组及未选分支保留 | 通过 |
-| 整棵子树分组保留身份，组移动只处理每个后代一次 | 通过 |
-| 祖孙入选、重复新 ID/目标、缺失末尾目标等失败不变 | 通过 |
-| addto 从根/其他组/同父迁移到末尾，向外层移动，防自包含和成环 | 通过 |
-| ungroup 原位提升、清空旧组、保留后代 ID、释放组 ID、空组和根级限制 | 通过 |
-| 列表准备异常时三个结构操作都保留树、归属与索引 | 通过 |
-| 第七轮真实 CLI 回放、精确错误提示、迁移后继续移动与删除 | 通过 |
-| 六类对象深复制、画布尺寸、显式/缺省样式、文本、顺序、归属及索引 | 通过 |
-| 历史输入与恢复结果隔离，重复恢复不污染快照 | 通过 |
-| 全部十类编辑一条一个历史单元，连续 undo/redo 顺序正确 | 通过 |
-| 数值下溢前状态精确恢复，空文字与未指定样式恢复 | 通过 |
-| 跨父级分组一次撤销，删除子树与后代 ID 复用后的逐步恢复 | 通过 |
-| 查询/注释/解析错误/失败编辑保留 redo，成功新编辑清 redo | 通过 |
-| 无变化编辑计入历史，初始化阻断、解禁、空栈和非法历史参数 | 通过 |
-| 工作副本部分修改异常、后快照失败及 undo/redo 恢复失败均保留原实例和历史 | 通过 |
-| 第八轮真实 CLI 历史回放、init 后精确错误提示 | 通过 |
-| help 覆盖全部命令与六类创建语法、读取范围、初始化与参数错误 | 通过 |
-| help/canvas 查询保留当前实例和 redo、不入栈也不解除历史阻断 | 通过 |
-| canvas 单参保留当前高度、双参修改、全部几何/样式/层级/顺序保持 | 通过 |
-| 非正/非有限尺寸、参数错误及复制中途失败均保留原文档和历史 | 通过 |
-| 相同尺寸也清历史，新编辑只撤销至新画布基线、尺寸副本相互隔离 | 通过 |
-| 第九轮真实 CLI 回放、两条精确错误、失败修改后 redo 仍可用 | 通过 |
-| 六类 SVG 输出、嵌套、绘制顺序、编辑后实际几何值、无重复 transform | 通过 |
-| 空画布/组/文字、样式缺省及显式空值、namespace/尺寸/viewBox/元素计数 | 通过 |
-| 特殊字符转义、中文/emoji、空白字符引用、非法 XML 字符保存失败 | 通过 |
-| 输出只读，保存成功保留模型实例并清两栈，新编辑可撤回保存基线 | 通过 |
-| 未初始化、缺少读入路径、参数数量、空路径、缺失父目录及目录目标 | 通过 |
-| 临时文件部分写失败或替换失败，保留旧文件/模型/两栈并清理临时文件 | 通过 |
-| 中文空格路径、覆盖当前状态、真实 CLI 相对路径及失败后 redo | 通过 |
-| step-10.svg 在 Edge 中渲染、继承/覆盖样式、XML 字符精确还原及 front/back 叠放 | AI 验证通过 |
-| 课设 other.svg 精确补 ID 警告、7 元素层级/顺序/父级 | 通过 |
-| 预留后置显式 ID、跨类型避撞、先序补号、空 ID、大小写、重复 ID | 通过 |
-| 六类保存→读取→保存的模型与文本一致，空图/组/文字、实体和 CDATA | 通过 |
-| 标准/无命名空间/前缀输入，外来 URI 和 namespaced 属性拒绝 | 通过 |
-| XML 畸形、重复属性、非法字符/实体、DTD/PI、版本与 UTF-8 错误拒绝 | 通过 |
-| transform 等扩展、未知类型/属性、叶子孩子、非文字内容和尺寸/几何边界 | 通过 |
-| 成功读取替换文档和阻断历史；失败保留原实例、两栈、默认路径且不吐半程警告 | 通过 |
-| 另存保留读入路径，成功 init 清路径，失败 init 和 canvas/history 保留路径 | 通过 |
-| 多次 read 切换路径、读取器复用不残留状态、中文空格路径真实 CLI 回放 | 通过 |
-| 第十一轮实际脚本读写，other.svg 原文件不变、失败后 redo 和无参保存 | AI 验证通过 |
-| 课设典型会话完整回放：两条指定错误、保存 5 元素、读入 7 元素 | 通过 |
-| 流程图 A：整组移动/撤销、8 元素与文字 v2、重新读取编辑、IO 历史边界 | 通过 |
-| 本轮 flowchart.svg 在 Edge 的尺寸、元素、颜色、文字及连线 | AI 验证通过 |
-| 交互终端 svg> 提示符和最小命令链 | AI 验证通过 |
-| 用户手动验收与关键代码讨论 | 待用户反馈 |
-
-功能测试文件为 tests/FirstIncrement.test.ts、tests/CircleIncrement.test.ts、tests/LeafShapesIncrement.test.ts、tests/CommandTokenizer.test.ts、tests/GroupIncrement.test.ts、tests/AttributeIncrement.test.ts、tests/TreeEditingIncrement.test.ts、tests/GroupingIncrement.test.ts、tests/HistoryIncrement.test.ts、tests/CanvasHelpIncrement.test.ts、tests/SaveIncrement.test.ts、tests/ReadIncrement.test.ts 与 tests/FinalAcceptance.test.ts；回放脚本为 examples/step-01.commands.txt 至 examples/step-11.commands.txt，以及 examples/course-session.commands.txt、examples/course-flowchart.commands.txt。课设 other.svg、第十/十一轮输出及最终 demo.svg/flowchart.svg 随脚本保存，浏览器检查独立于 npm test。
-一组测试可以覆盖多个边界用例；以上表格不表示每行均对应一个独立测试。
-
-读写均已验证带反斜杠的绝对路径、中文空格文件名及相对路径，默认保存目标按成功读取时的绝对路径固定。
-当前编辑与全部文档命令已测试成功/失败边界，并完成课设整体回放、浏览器检查与最终一致性验收。测试覆盖已说明的课程子集，不代表支持任意 SVG、无限文档规模或断电持久性。
-用户手动体验与设计讨论独立记录，未实现功能不记为测试通过。
+---
+> Phase 1 历史架构与过程文档归档：[doc/PHASE1_README.md](PHASE1_README.md)

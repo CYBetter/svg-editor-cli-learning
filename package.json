@@ -10,7 +10,8 @@
     "build": "tsc -p tsconfig.json",
     "cli": "npm run build --silent && node dist/src/Main.js",
     "test": "npm run build --silent && node --test dist/tests",
-    "check:isolation": "node scripts/check-isolation.js"
+    "check:isolation": "node scripts/check-isolation.js",
+    "metrics": "node scripts/generate-metrics.js"
   },
   "devDependencies": {
     "@types/node": "18.19.130",
