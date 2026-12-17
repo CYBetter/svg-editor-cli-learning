@@ -31,9 +31,12 @@ export class SvgSymbolProvider implements DocumentSymbolProvider {
   private toSymbol(node: SvgNode, document: TextDocument): DocumentSymbol {
     const name = node.id ? `${node.tag}#${node.id}` : node.tag;
     const range = new Range(document.positionAt(node.start), document.positionAt(node.end));
-    const selection = new Range(document.positionAt(node.nameStart), document.positionAt(node.nameEnd));
+    const selection = new Range(
+      document.positionAt(node.nameStart),
+      document.positionAt(node.nameEnd)
+    );
     const symbol = new DocumentSymbol(name, '', this.kindOf(node), range, selection);
-    symbol.children = node.children.map(child => this.toSymbol(child, document));
+    symbol.children = node.children.map((child) => this.toSymbol(child, document));
     return symbol;
   }
 

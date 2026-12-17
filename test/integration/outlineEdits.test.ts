@@ -8,15 +8,21 @@ export async function checkUnsavedOutlineEdits(): Promise<void> {
   assert.ok(folder);
   const original = await workspace.fs.readFile(Uri.joinPath(folder, 'flow.svg'));
 
-  await withTemporaryEditor('svg', original, async editor => {
+  await withTemporaryEditor('svg', original, async (editor) => {
     const { document } = editor;
     const checkRects = async (firstId: string, firstLine: number, lastLine: number) => {
       const [svg] = await getOutline(document);
       const flow = svg?.children[0];
       assert.equal(flow?.name, 'g#flow');
-      const rects = flow.children.filter(child => child.name.startsWith('rect#'));
-      assert.deepEqual(rects.map(rect => rect.name), [`rect#${firstId}`, 'rect#end']);
-      assert.deepEqual(rects.map(rect => rect.selectionRange.start.line + 1), [firstLine, lastLine]);
+      const rects = flow.children.filter((child) => child.name.startsWith('rect#'));
+      assert.deepEqual(
+        rects.map((rect) => rect.name),
+        [`rect#${firstId}`, 'rect#end']
+      );
+      assert.deepEqual(
+        rects.map((rect) => rect.selectionRange.start.line + 1),
+        [firstLine, lastLine]
+      );
       for (const rect of rects) {
         assert.equal(document.getText(rect.selectionRange), 'rect');
         assert.ok(document.getText(rect.range).includes(`id="${rect.name.slice(5)}"`));
@@ -29,15 +35,20 @@ export async function checkUnsavedOutlineEdits(): Promise<void> {
 
     const offset = document.getText().indexOf('id="start"');
     assert.notEqual(offset, -1);
-    const id = new Range(document.positionAt(offset), document.positionAt(offset + 'id="start"'.length));
-    assert.ok(await editor.edit(edit => edit.replace(id, 'id="finish"')));
+    const id = new Range(
+      document.positionAt(offset),
+      document.positionAt(offset + 'id="start"'.length)
+    );
+    assert.ok(await editor.edit((edit) => edit.replace(id, 'id="finish"')));
     assert.ok(document.isDirty);
     await checkRects('finish', 3, 8);
 
     const beforeFirstRect = document.lineAt(2).range.start;
-    assert.ok(await editor.edit(edit => edit.insert(beforeFirstRect, '\n')));
+    assert.ok(await editor.edit((edit) => edit.insert(beforeFirstRect, '\n')));
     assert.ok(document.isDirty);
     await checkRects('finish', 4, 9);
   });
-  console.log('PASS: unsaved rename and inserted line update SVG symbols without changing disk content');
+  console.log(
+    'PASS: unsaved rename and inserted line update SVG symbols without changing disk content'
+  );
 }

@@ -11,7 +11,8 @@ import { SvgSymbolProvider } from '../../src/outline/SvgSymbolProvider';
 
 export async function getOutline(document: TextDocument): Promise<DocumentSymbol[]> {
   const symbols = await commands.executeCommand<DocumentSymbol[]>(
-    'vscode.executeDocumentSymbolProvider', document.uri
+    'vscode.executeDocumentSymbolProvider',
+    document.uri
   );
   return symbols ?? [];
 }
@@ -27,10 +28,14 @@ export async function checkNativeOutline(): Promise<void> {
   assert.equal(svg.children.length, 1);
   const flow = svg.children[0];
   assert.equal(flow?.name, 'g#flow');
-  assert.deepEqual(flow.children.map(child => child.name), [
-    'rect#start', 'g#caption', 'path', 'rect#end', 'text'
-  ]);
-  assert.deepEqual(flow.children[1]?.children.map(child => child.name), ['text']);
+  assert.deepEqual(
+    flow.children.map((child) => child.name),
+    ['rect#start', 'g#caption', 'path', 'rect#end', 'text']
+  );
+  assert.deepEqual(
+    flow.children[1]?.children.map((child) => child.name),
+    ['text']
+  );
 
   const checkRanges = (symbol: DocumentSymbol): void => {
     assert.ok(symbol.range.contains(symbol.selectionRange), symbol.name);
@@ -43,7 +48,9 @@ export async function checkNativeOutline(): Promise<void> {
   checkRanges(svg);
   assert.equal(flow.children[0]?.selectionRange.start.line, 2);
   assert.equal(flow.children[3]?.selectionRange.start.line, 7);
-  console.log('PASS: native SVG Outline preserves all 8 elements and selects rects on lines 3 and 8');
+  console.log(
+    'PASS: native SVG Outline preserves all 8 elements and selects rects on lines 3 and 8'
+  );
 
   const provider = new SvgSymbolProvider();
   const incomplete = await workspace.openTextDocument({ language: 'xml', content: '<svg><g>' });

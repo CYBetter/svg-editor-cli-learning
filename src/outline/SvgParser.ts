@@ -2,7 +2,10 @@ import type { SvgNode } from './SvgNode';
 
 /** Expected input error. The UTF-16 offset may point just past the last character. */
 export class SvgParseError extends SyntaxError {
-  constructor(message: string, readonly offset: number) {
+  constructor(
+    message: string,
+    readonly offset: number
+  ) {
     super(`${message} at offset ${offset}`);
     this.name = 'SvgParseError';
   }

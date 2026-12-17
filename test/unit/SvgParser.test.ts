@@ -12,13 +12,16 @@ test('keeps the root and sibling order of the flow example', () => {
   assert.ok(flow);
   assert.equal(flow.tag, 'g');
   assert.equal(flow.id, 'flow');
-  assert.deepEqual(flow.children.map(node => [node.tag, node.id]), [
-    ['rect', 'start'],
-    ['g', 'caption'],
-    ['path', undefined],
-    ['rect', 'end'],
-    ['text', undefined]
-  ]);
+  assert.deepEqual(
+    flow.children.map((node) => [node.tag, node.id]),
+    [
+      ['rect', 'start'],
+      ['g', 'caption'],
+      ['path', undefined],
+      ['rect', 'end'],
+      ['text', undefined]
+    ]
+  );
 });
 
 test('keeps nested groups and ignores character data around child elements', () => {
@@ -27,12 +30,18 @@ test('keeps nested groups and ignores character data around child elements', () 
   );
   const outer = root.children[0];
   assert.ok(outer);
-  assert.deepEqual(outer.children.map(node => node.tag), ['g', 'line']);
+  assert.deepEqual(
+    outer.children.map((node) => node.tag),
+    ['g', 'line']
+  );
   const inner = outer.children[0];
   assert.equal(inner?.id, 'inner');
   const text = inner?.children[0];
   assert.equal(text?.tag, 'text');
-  assert.deepEqual(text.children.map(node => node.tag), ['tspan']);
+  assert.deepEqual(
+    text.children.map((node) => node.tag),
+    ['tspan']
+  );
   assert.equal(text.children[0]?.id, undefined);
 });
 
@@ -51,8 +60,11 @@ test('reads only the id attribute and respects quoted delimiters', () => {
     '<svg id="画布"><path data-id="other" title="a > b"/><path class="a" id = "p" /></svg>'
   );
   assert.equal(root.id, '画布');
-  assert.deepEqual(root.children.map(node => node.id), [undefined, 'p']);
-  assert.ok(root.children.every(node => node.children.length === 0));
+  assert.deepEqual(
+    root.children.map((node) => node.id),
+    [undefined, 'p']
+  );
+  assert.ok(root.children.every((node) => node.children.length === 0));
 });
 
 test('accepts empty SVGs and isolates consecutive parses', () => {
@@ -105,7 +117,8 @@ test('keeps the opening name range for nested elements with the same tag', () =>
 });
 
 test('excludes the XML declaration, instructions and surrounding comments from the root range', () => {
-  const prefix = '\uFEFF<?xml version="1.0" encoding="UTF-8"?>\r\n' +
+  const prefix =
+    '\uFEFF<?xml version="1.0" encoding="UTF-8"?>\r\n' +
     '<?xml-stylesheet href="theme.css"?>\r\n<!-- 图形 🚀 -->\r\n';
   const element = "<svg id='画布'><path/></svg>";
   const root = SvgParser.parse(prefix + element + '\n<!-- end --><!-- done -->');
@@ -118,11 +131,17 @@ test('excludes the XML declaration, instructions and surrounding comments from t
 
 test('ignores apparent elements inside comments without shifting real elements', () => {
   const rect = "<rect id='visible'/>";
-  const source = '<svg><g><!-- <rect id="hidden"/>\n</g> -->' +
-    '<!-- 🚀 -->' + rect + '<?note x > y?><text>前<!-- <path/> -->后</text></g></svg>';
+  const source =
+    '<svg><g><!-- <rect id="hidden"/>\n</g> -->' +
+    '<!-- 🚀 -->' +
+    rect +
+    '<?note x > y?><text>前<!-- <path/> -->后</text></g></svg>';
   const group = SvgParser.parse(source).children[0];
   assert.ok(group);
-  assert.deepEqual(group.children.map(node => node.tag), ['rect', 'text']);
+  assert.deepEqual(
+    group.children.map((node) => node.tag),
+    ['rect', 'text']
+  );
   const [visible, text] = group.children;
   assert.ok(visible && text);
   assert.equal(visible.id, 'visible');
@@ -157,11 +176,15 @@ test('reports a typed error at every incomplete prefix and parses the repaired d
   const source = `<?xml version="1.0"?><svg><!-- 注释 --><g id='a'><rect/></g></svg>`;
   for (let end = 0; end < source.length; end++) {
     const partial = source.slice(0, end);
-    assert.throws(() => SvgParser.parse(partial), (error: unknown) => {
-      assert.ok(error instanceof SvgParseError);
-      assert.ok(error.offset >= 0 && error.offset <= partial.length);
-      return true;
-    }, partial);
+    assert.throws(
+      () => SvgParser.parse(partial),
+      (error: unknown) => {
+        assert.ok(error instanceof SvgParseError);
+        assert.ok(error.offset >= 0 && error.offset <= partial.length);
+        return true;
+      },
+      partial
+    );
   }
   const group = SvgParser.parse(source).children[0];
   assert.equal(group?.id, 'a');
@@ -185,7 +208,10 @@ test('an unfinished attribute cannot consume the following element', () => {
     offset: source.indexOf('<path')
   });
   const repaired = SvgParser.parse('<svg><rect id="open"/><path title="a &lt; b" /></svg>');
-  assert.deepEqual(repaired.children.map(node => node.tag), ['rect', 'path']);
+  assert.deepEqual(
+    repaired.children.map((node) => node.tag),
+    ['rect', 'path']
+  );
 });
 
 test('rejects duplicate and unseparated attributes at the offending name', () => {

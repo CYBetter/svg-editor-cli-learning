@@ -10,7 +10,7 @@ export async function checkSourceRanges(): Promise<void> {
   assert.ok(flow);
 
   const checkRect = (id: string, line: number): void => {
-    const rect = flow.children.find(node => node.id === id);
+    const rect = flow.children.find((node) => node.id === id);
     assert.ok(rect);
     const element = new Range(document.positionAt(rect.start), document.positionAt(rect.end));
     const name = new Range(document.positionAt(rect.nameStart), document.positionAt(rect.nameEnd));
