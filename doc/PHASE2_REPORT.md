@@ -7,19 +7,165 @@
 ## 一、VSCode 插件的设计模式与扩展方法（负责：VSCode 同学）
 
 ### 1.1 功能与演示
-- A.1 `.svg` 文件 `[]` 标记截图与说明
-- A.2 原生 Outline 大纲嵌套、源码定位、编辑更新及不完整 XML 容错截图与测试说明
-- 安装/启动步骤与示例 SVG 路径
+
+[SVG Lens](../vscode-extension/) 独立运行于 VS Code 扩展宿主中，提供资源管理器文件标记和原生大纲导航。扩展使用自己的依赖和构建配置，不需要启动 CLI。
+
+#### 安装与启动
+
+| 工具 | 版本要求 |
+|---|---|
+| Node.js | 22 或更高版本（仅扩展构建和测试） |
+| VS Code 桌面版 | 1.96.0 及以上的 1.x 版本 |
+
+克隆小组仓库后，在仓库根目录依次执行以下命令。
+
+```sh
+cd vscode-extension
+npm ci
+npm run compile
+npm run package
+```
+
+打包完成后，在 VS Code 的“扩展”视图中点击右上角的“…”菜单，选择“从 VSIX 安装…”，选中生成的 `vscode-extension/svg-lens-0.1.0.vsix`。安装完成后，打开 [vscode-extension/examples](../vscode-extension/examples/) 文件夹，扩展自动激活。
+
+#### A.1 SVG 文件标记
+
+资源管理器在 `flow.svg` 右侧显示 `[]`，同级的普通文件 `notes.txt` 和目录 `folder.svg` 均无标记。文件名和内容保持不变。
+
+![SVG 文件标记与目录、普通文件对照](images/vscode/explorer.png)
+
+#### A.2 SVG 大纲
+
+用文本编辑器打开 [flow.svg](../vscode-extension/examples/flow.svg)。若默认显示图形预览，右键单击编辑器标签，选择“重新打开编辑器方式 → 文本编辑器”。在资源管理器下方展开“大纲”，按位置排序，即可看到与源码顺序一致的 8 个节点。
+
+```text
+svg
+└── g#flow
+    ├── rect#start
+    ├── g#caption
+    │   └── text
+    ├── path
+    ├── rect#end
+    └── text
+```
+
+**大纲与定位。** 点击 `g#caption` 后，编辑器定位到第 4 行。分组内的文本元素没有 ID，因此只显示 `text`。点击同名的 `rect#start` 和 `rect#end` 则分别定位到第 3 行和第 8 行。
+
+![大纲中选中的分组与第 4 行源码对应](images/vscode/outline.png)
+
+**编辑时更新。** 将第 8 行的属性名 `id` 暂时改为 `i` 后，元素失去了 ID。文件尚未保存，大纲中的 `rect#end` 已更新为 `rect`。
+
+![未保存编辑后矩形节点名称发生变化](images/vscode/editing.png)
+
+**XML 不完整时的恢复。** 将根元素结束标签截断为 `</s` 后，大纲暂时清空。补全结束标签后，扩展重新解析当前文档并恢复大纲，无需重启。
+
+![结束标签不完整时大纲暂时清空](images/vscode/incomplete.png)
+
+**测试。** 在 `vscode-extension/` 下执行 `npm test`。单元测试覆盖嵌套分组、无 ID 元素、源码范围和不完整输入。宿主测试在临时文件中验证未保存改名、插入空行、闭合标签缺失及修复，并用内容相同的 `.svg` 和 `.xml` 核对大纲的作用范围。
 
 ### 1.2 职责边界与注册回调流程
-- VSCode 宿主与插件各自的职责划分
-- 插件向 VSCode 注册扩展能力及由 VSCode 回调的时序流程
 
-### 1.3 设计模式分析
-- 结合接口、对象组合及调用关系，分析文件装饰与经典 **Decorator（装饰器）**、**Adapter（适配器）** 模式的对应关系与差异
+#### 1. 各自的职责
+
+**VS Code 负责管理插件和用户界面。** 作为宿主，VS Code 提供资源管理器、文本编辑器和大纲视图。它负责加载插件，在需要显示文件标记或更新大纲时调用插件，并根据返回的结果绘制界面、处理点击和跳转。
+
+**插件负责判断哪些文件需要标记，以及如何把 SVG 源码组织成大纲。** 插件通过两个对象分别完成这两项工作。
+
+| 插件对象 | 负责的工作 | 返回给 VS Code 的结果 |
+|---|---|---|
+| `SvgDecorationProvider` | 判断路径指向的是否为本地 SVG 文件，排除普通文件和目录 | 为 SVG 文件返回 `[]` 标记，其他情况返回 `undefined` |
+| `SvgSymbolProvider` | 解析当前文档，提取元素名称、嵌套关系和源码位置 | 返回由 `DocumentSymbol` 组成的树，每个节点都带有对应的跳转范围 |
+
+#### 2. 插件注册与 VS Code 调用的过程
+
+**第一步，VS Code 激活插件。** SVG Lens 在 `package.json` 中声明了激活事件 `onStartupFinished`。VS Code 启动完成后，加载扩展入口 `out/extension.js`，调用插件导出的 `activate(context)` 函数。此时用户还不需要打开 SVG 文件。
+
+**第二步，插件向 VS Code 注册功能。** 在 [`src/extension.ts`](../vscode-extension/src/extension.ts) 的 `activate` 函数中，插件创建两个提供器，并调用 VS Code 的注册接口。
+
+```ts
+export function activate(context: ExtensionContext): void {
+  context.subscriptions.push(
+    window.registerFileDecorationProvider(new SvgDecorationProvider()),
+    languages.registerDocumentSymbolProvider(
+      { scheme: 'file', pattern: '**/*.svg' },
+      new SvgSymbolProvider()
+    )
+  );
+}
+```
+
+`window.registerFileDecorationProvider` 告诉 VS Code 向哪个对象请求文件标记。`languages.registerDocumentSymbolProvider` 告诉 VS Code 向哪个对象请求大纲，并用 `file` 和 `**/*.svg` 将其作用范围限定为本地 SVG 文件。两个注册接口返回的对象都放入 `context.subscriptions`，插件停用时由 VS Code 统一注销。
+
+**第三步，VS Code 按需调用已注册的提供器。** 注册完成后，两项功能各自独立触发。
+
+- **显示文件标记时**，资源管理器请求显示 `flow.svg`，VS Code 调用 `provideFileDecoration(uri, token)`。插件检查文件后缀，再通过 `workspace.fs.stat(uri)` 确认它是文件，返回带有 `badge: '[]'` 的装饰信息。VS Code 将 `[]` 显示在文件名右侧。对于同样以 `.svg` 结尾的目录 `folder.svg`，插件返回 `undefined`，因此目录旁没有标记。
+- **生成或更新大纲时**，用户用文本编辑器打开或修改 `flow.svg`，VS Code 调用 `provideDocumentSymbols(document, token)`。插件通过 `document.getText()` 读取当前文本，用 `SvgParser.parse()` 生成元素树，再由 `toSymbol()` 递归转换为文档符号树。VS Code 根据 `children` 展示层级，点击节点时根据 `selectionRange` 定位源码。由于插件读取的是编辑器中的当前文本，未保存的修改也能反映在大纲中。
+
+### 1.3 文件装饰与 Decorator、Adaptor 模式
+
+#### 1. 文件装饰与 Decorator
+
+**文件装饰与 Decorator 的共同点是保留原有功能，同时增加新的显示效果。** 例如，启用 SVG Lens 后，资源管理器会在 `flow.svg` 右侧显示 `[]`。文件名和文件内容保持不变，用户仍然可以照常打开、移动或重命名文件。
+
+**两者的区别在于如何将新增功能与原有功能组合起来。** 经典装饰器将原组件包装在自己内部。调用方通过装饰器使用原组件的功能，装饰器可以在调用前后增加处理逻辑。VS Code 则由资源管理器负责显示文件项，插件通过单独的接口提供标记、颜色和提示文字。
+
+| 比较角度 | 经典 Decorator | VS Code 文件装饰 |
+|---|---|---|
+| 接口 | 装饰器和原组件实现同一接口，调用方可以用装饰器替代原组件 | 提供器实现 `FileDecorationProvider` 接口，只负责提供装饰信息，无法替代文件项 |
+| 对象组合 | 装饰器持有原组件的引用，也可以包装另一个装饰器 | VS Code 统一管理已注册的提供器，将它们返回的装饰信息与文件项组合显示 |
+| 调用关系 | 调用方先调用装饰器，装饰器再将同一操作转发给原组件 | VS Code 调用 `provideFileDecoration()` 获取装饰信息，提供器无需调用文件项的绘制方法 |
+
+#### 2. 文件装饰与 Adaptor
+
+**Adaptor 用于衔接调用方和已有对象之间不同的接口。** 在 VS Code 中，工作台负责显示文件项，扩展宿主负责运行插件。工作台内部的文件装饰服务和插件使用的公开接口，对获取装饰信息的方法及返回结果有不同的约定。
+
+| 比较内容 | 工作台内部接口 | 插件实现的公开接口 |
+|---|---|---|
+| 请求装饰信息的方法 | `provideDecorations()` | `provideFileDecoration()` |
+| 描述装饰信息的类型 | `IDecorationData` | `FileDecoration` |
+| 表示文件标记的字段 | `letter` | `badge` |
+| 表示装饰是否向父目录传播的字段 | `bubble` | `propagate` |
+
+**VS Code 负责在这两套接口之间转发请求并转换结果。** 以资源管理器显示 `flow.svg` 右侧的 `[]` 为例，整个过程分为三步。
+
+- **注册时**，插件调用 `window.registerFileDecorationProvider()` 注册提供器。[扩展宿主](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/api/common/extHostDecorations.ts)保存提供器实例，为它分配一个标识，并将标识传给工作台。
+- **请求标记时**，工作台的文件装饰服务调用内部提供器的 `provideDecorations()`。请求传到扩展宿主后，扩展宿主根据标识找到对应的插件对象，调用它的 `provideFileDecoration(uri, token)` 方法。
+- **返回结果时**，插件返回的 `FileDecoration` 中，`badge` 为 `'[]'`，`propagate` 为 `false`。[工作台](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/api/browser/mainThreadDecorations.ts)收到结果后，将这两个值分别填入 `letter` 和 `bubble` 字段。资源管理器据此在文件名旁显示 `[]`，父目录不显示该标记。
+
+**与经典对象适配器相比，VS Code 将适配工作分配给了工作台和扩展宿主。** 经典对象适配器通常持有被适配对象的引用，直接调用它的方法并转换结果。VS Code 的工作台和扩展宿主可以运行在不同进程，因此由扩展宿主持有插件对象，工作台通过注册标识和通信代理向它发起请求。两者都使调用方能够沿用自己的接口，区别在于对象由谁持有、请求如何传递。
 
 ### 1.4 Phase 1 代码复用评估
-- 评估 Phase 1 的解析、模型和遍历代码在 VSCode 扩展中的复用可能性（可复用模块或无法复用的原因）
+
+Phase 1 的命令行编辑器需要根据 ID 选中和修改图形，SVG Lens 则需要保留源码中实际存在的元素，并在用户点击大纲时定位到对应标签。以下以小组仓库的 [`final` 版本](https://github.com/CYBetter/svg-editor-cli-learning/tree/ba691535e6765a0bbc5f3bc67287af0df97b9b5f/src) 为基准。扩展没有直接引入 CLI 运行模块。
+
+| 评估对象 | Phase 1 中的相关代码 | 复用结论 |
+|---|---|---|
+| XML 解析 | `SvgReader.parse()`、`SaxesParser` | 可抽取事件驱动的建树逻辑，需要增加源码范围并分离编辑器专用的校验 |
+| 元素模型 | `XmlElement`、`ShapeFactory`、`SvgDocument` | 可沿用有序父子结构，直接使用图形模型会引入图形种类、属性和 ID 限制 |
+| 遍历与展示 | `XmlElement.walk()`、`SvgDocument.appendTreeRows()` | 可沿用先父后子的遍历顺序，需保留节点的层级和跳转范围 |
+
+#### 1. 解析代码的复用
+
+**Phase 1 能够识别大纲所需的元素层级。** `src/infrastructure/SvgReader.ts` 使用 `saxes` 解析 XML。收到开始标签事件时，解析器将新建的 `XmlElement` 加入父节点并压栈，遇到结束标签再出栈。对同一份 `flow.svg`，该步骤和 SVG Lens 都能读取全部 8 个元素。两者也都支持单引号属性。
+
+**支持源码跳转还需要记录每个元素的位置。** `XmlElement` 保存标签名、命名空间、属性、文本和子节点，没有保存源码偏移。SVG Lens 在 `SvgParser.readElement()` 中同步记录完整元素和开始标签名称的范围，分别用于生成 `range` 与 `selectionRange`，以区分第 3 行和第 8 行的两个矩形。
+
+#### 2. 模型代码的复用
+
+**XML 树和可编辑图形模型的约束不同。** 对比小组 `final` 的 `SvgReader.read()` 与扩展的 `SvgParser.parse()`，可以观察到以下差异。
+
+- **图形和属性限制。** 导入原始 `flow.svg` 时，Phase 1 在处理第一个矩形的 `rx` 属性时报告 `unknown attribute: rx`。另用仅含 `path` 的最小画布验证，`ShapeFactory` 会拒绝该图形类型。大纲只需识别标签、ID 和位置，可以完整显示这些元素。
+- **自动分配 ID。** 对可导入的无 ID 文本元素，Phase 1 会分配 `text1` 等 ID，便于命令引用。大纲保留原始 ID，未命名的元素只显示 `text`，避免用户在源码中查找并不存在的属性。
+
+因此，SVG Lens 借鉴 `XmlElement` 的有序子节点结构，用 `SvgNode` 保存标签名、可选 ID、子节点和源码位置，无需引入几何计算、编辑命令和全局 ID 索引。
+
+#### 3. 遍历代码的复用
+
+**两者访问节点的顺序相同。** `XmlElement.walk()` 利用栈按先父后子的顺序遍历元素。`TreeCommand.execute()` 调用 `SvgDocument.tree()`，后者通过 `appendTreeRows()` 递归访问图形并生成终端文本。
+
+**两者生成的结果不同。** 终端使用缩进和连接线表达层级，VS Code 需要带有源码范围的 `DocumentSymbol` 树。SVG Lens 通过 `SvgSymbolProvider.toSymbol()` 递归转换子节点，将 `text` 放入 `g#caption` 的 `children` 中，由 VS Code 负责展开、折叠和跳转。
+
+两个项目最适合共享的是带源码范围的 XML 节点树。命令行编辑器可在导入时校验图形并补齐 ID，扩展则直接从原始节点生成大纲。
 
 ---
 
