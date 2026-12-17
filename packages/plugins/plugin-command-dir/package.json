@@ -1,0 +1,8 @@
+{
+  "name": "@svgframe/plugin-command-dir",
+  "version": "0.1.0",
+  "main": "../../../dist/packages/plugins/plugin-command-dir/index.js",
+  "contributes": {
+    "commands": ["dir"]
+  }
+}

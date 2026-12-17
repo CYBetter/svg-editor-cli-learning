@@ -7,6 +7,10 @@
     {
       "module": "./packages/plugins/plugin-command-stats",
       "enabled": true
+    },
+    {
+      "module": "./packages/plugins/plugin-command-dir",
+      "enabled": true
     }
   ]
 }
