@@ -1,0 +1,8 @@
+{
+  "name": "@svgframe/plugin-command-stats",
+  "version": "0.1.0",
+  "main": "../../../dist/packages/plugins/plugin-command-stats/index.js",
+  "contributes": {
+    "commands": ["stats"]
+  }
+}

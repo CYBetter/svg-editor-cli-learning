@@ -3,6 +3,10 @@
     {
       "module": "./packages/plugins/plugin-commands-stub",
       "enabled": true
+    },
+    {
+      "module": "./packages/plugins/plugin-command-stats",
+      "enabled": true
     }
   ]
 }
