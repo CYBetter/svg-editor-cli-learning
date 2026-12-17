@@ -1,0 +1,8 @@
+{
+  "name": "@svgframe/plugin-shapes-stub",
+  "version": "0.1.0",
+  "main": "../../../dist/packages/plugins/plugin-shapes-stub/index.js",
+  "contributes": {
+    "shapes": ["g", "rect", "circle", "ellipse", "line", "text", "box"]
+  }
+}
