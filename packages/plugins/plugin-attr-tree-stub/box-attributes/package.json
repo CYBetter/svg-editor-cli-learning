@@ -1,0 +1,9 @@
+{
+  "name": "@svgframe/plugin-box-attributes",
+  "version": "0.1.0",
+  "private": true,
+  "main": "../../../../dist/packages/plugins/plugin-attr-tree-stub/box-attributes/index.js",
+  "contributes": {
+    "attributes": ["box-fill", "box-label"]
+  }
+}
