@@ -125,6 +125,11 @@ package "Phase 2: 微内核 + 插件架构 (target: p2)" {
   `box` 内部叶子照常计数；叶子按 `SvgNode.tagName` 计数，类型顺序按首次出现顺序（`Map` 插入序）；
   空文档输出 `(total 0, containers 0)`；输出形如 `rect: 3  text: 2  circle: 2  (total 7, containers 2)`。
 - `dir` 的输入来源是 `CommandContext.cwd`（CLI 进程当前工作目录），与当前 SVG 文档无关。
+- 内核调用位置（框架接入后实测）：`src/cli/CommandDispatcher.ts` 的 `CommandDispatcher.parse()` 先查内置命令表，
+  未命中时用 `registry.getCommand(name)` 取插件命令，由 `PluginCommandAdapter` 执行并把
+  `ctx.cwd = process.cwd()`、`ctx.document = session.documentView` 传入；`print` 的输出行拼成返回值，
+  `printError` 的消息被转成 `error: <message>` 一行由 CLI 输出。`src/application/commands/HelpCommand.ts` 的
+  `execute()` 只在注册了插件命令时追加 `插件命令：` 段，因此未加载插件时 `help` 与 Phase 1 逐字节一致。
 
 #### 2.3.2 适配器模式：`dir` 的目录访问接口（负责：@嘘月）
 
@@ -142,14 +147,20 @@ package "Phase 2: 微内核 + 插件架构 (target: p2)" {
   使同一目录在任何机器、任一装配方式下输出逐字节一致。
 - 行格式：`[DIR]  name` / `[FILE]  name`（标记后两个空格）；包含 `.` 开头的隐藏项，不含 `.` 与 `..`。
 - 异常：空目录输出 `(empty directory)`；读取失败调用 `ctx.printError('cannot read directory: <path>')` 后正常返回，
-  不抛异常、不影响后续命令（`error: ` 前缀由宿主添加，该契约已在 PR 中与框架负责人确认）。
+  不抛异常、不影响后续命令。插件只传消息本身，`error: ` 前缀由宿主 `PluginCommandAdapter` 统一添加
+  （实测输出为 `error: cannot read directory: <path>`）。
 - 不依赖文档：命令不读 `ctx.document`，未 `init`/`read` 时也可用。
 - 符号链接等特殊项：`dirent` 不是目录也不是普通文件时，用 `statSync` 跟随目标分类为 `[DIR]`/`[FILE]`，
   `stat` 失败按 `[FILE]` 显示，不遍历目标目录。
-- 测试证据：`tests/plugin-command-dir.test.ts` 覆盖测试替身（混合项、空目录、隐藏项、读取失败、稳定排序、
-  无文档可用、参数校验）与真实文件系统适配器（固定临时目录、空目录、不存在目录、符号链接分类），
+- 测试证据（插件级）：`tests/plugin-command-dir.test.ts` 覆盖测试替身（混合项、空目录、隐藏项、读取失败、
+  稳定排序、无文档可用、参数校验）与真实文件系统适配器（固定临时目录、空目录、不存在目录、符号链接分类），
   以及方式 A（代码装配）/ 方式 B（配置装配）输出逐字节一致；`tests/plugin-command-stats.test.ts` 覆盖统计规则、
   空文档、无文档、参数校验、只读性与两种装配注册。
+- 测试证据（CLI 级，框架接入后）：`tests/plugin-command-stats-cli.test.ts` 与 `tests/plugin-command-dir-cli.test.ts`
+  用真实 `CommandDispatcher` + `EditorSession` + 注册表验证：`stats` 统计会话文档、`dir` 在 `init`/`read` 之前
+  可用（`cwd` 取自进程）、两命令只在加载后出现在 `help`、未加载时报 `error: unknown command: <name>`、
+  执行后不改文档 / dirty 状态 / undo 历史（一次 `undo` 撤销的是上一条 `create`）、
+  方式 A 与方式 B 的同一会话输出逐字节一致。
 
 ### 2.4 架构决策记录（ADR ≥ 3 条）
 - **ADR-01：属性扩展点契约、多处理器协作与事务回滚**（负责：属性+树标签同学；框架侧已采用“高优先级胜出 + 同最高优先级冲突显式报错 + 依托 `EditorSession.edit()` 克隆快照实现单 undo 单元与抛错回滚”）
