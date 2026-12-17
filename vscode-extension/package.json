@@ -1,0 +1,46 @@
+{
+  "name": "svg-lens",
+  "displayName": "SVG Lens",
+  "description": "SVG file badges in Explorer and a navigable element tree in the native VS Code Outline.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "cyuanb",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cyuanb/svg-lens.git"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "files": [
+    "out/extension.js",
+    "out/explorer/*.js",
+    "out/outline/*.js"
+  ],
+  "scripts": {
+    "compile": "tsc -p .",
+    "package": "npx --yes @vscode/vsce@4.1.1 package --no-dependencies --skip-license",
+    "format": "prettier --write \"{src,test}/**/*.ts\"",
+    "format:check": "prettier --check \"{src,test}/**/*.ts\"",
+    "watch": "tsc -p . --watch",
+    "typecheck": "tsc -p . --noEmit && tsc -p test --noEmit",
+    "test": "npm run compile && npm run test:unit && node .test-out/test/integration/run.js",
+    "test:unit": "tsc -p test && node --test \".test-out/test/unit/*.test.js\"",
+    "test:integration": "npm run compile && tsc -p test && node .test-out/test/integration/run.js",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.96.0",
+    "@vscode/test-electron": "^3.1.0",
+    "prettier": "3.10.3",
+    "typescript": "~5.9.3"
+  }
+}
