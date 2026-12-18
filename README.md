@@ -1,6 +1,25 @@
-# SVG Editor CLI
+# SVG Editor CLI（Lab2 第 7 组）
 
 基于 TypeScript 与面向对象设计的 **SVG 命令行编辑器**，从基础交互式 REPL 编辑器（Phase 1，tag `final`）演进为 **微内核 + 插件化架构**（Phase 2，交付 tag `p2`）。
+
+---
+
+## 小组信息与三部分仓库地址
+
+**组号**：第 7 组
+
+| 学号 | 姓名 | GitHub 账号 | 负责工作 |
+| --- | --- | --- | --- |
+| 26213050152 | 段言 | `duanyan1997` | 第二部分：CLI 图形插件（`ShapeProvider`：6 种基础图形迁移与 `box` 复合图形） |
+| 25213050414 | 席慕天 | `SimonYRSK` | 第二部分：CLI 命令插件（`Command`：`stats` 图形统计、`dir` 目录查看及文件系统适配器） |
+| 25213050511 | 郑仁哲 | `fdhdd` | 第三部分：deepseek harness（dsh）插件（`LeanProof` 需求设计、实现与演示） |
+| 26213050126 | 陈宇涵 | `cyuanb` | 第一部分：VSCode 插件实践（`SVG Lens` 扩展开发、设计模式分析与 Phase 1 复用评估） |
+| 26213050123 | 陈亦博 | `CYBetter` | 第二部分：CLI 微内核框架重构、4 个扩展点接口、双装配加载器、CI/PR 治理与代码度量 |
+| 26213050227 | 邝晓文 | `WennieCooper` | 第二部分：CLI 属性扩展点与树标签插件（`AttributeHandler` 事务契约、`box-type-label`、`modified-star`） |
+
+- **第一部分（VSCode 插件实践）**：https://github.com/CYBetter/svg-editor-cli-learning/tree/main/vscode-extension
+- **第二部分（CLI 插件式重构，tag `final` → `p2`）**：https://github.com/CYBetter/svg-editor-cli-learning
+- **第三部分（dsh 插件 LeanProof）**：https://github.com/fdhdd/LeanProof
 
 ---
 
